@@ -14,7 +14,7 @@ namespace IntrepidBall.Editor
         const string EscenaIntro = Carpeta + "/Escenas/" + Introduccion.Escena + ".unity";
         const string EscenaCopas = Carpeta + "/Escenas/" + NombreCopas + ".unity";
         /// En el orden en que van en el juego. La primera es la que se abre.
-        public static readonly string[] Escenas = { EscenaArranque, EscenaMapa, EscenaIntro, Escena, EscenaCopas };
+        public static readonly string[] Escenas = { EscenaArranque, EscenaMapa, EscenaIntro, Escena, EscenaCopas, EscenaSavia };
 
         [MenuItem("IntrepidBall/Borrar progreso (vuelve a salir la introducción)")]
         static void BorrarProgreso()

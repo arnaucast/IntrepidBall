@@ -63,6 +63,15 @@ La introducción sale solo la primera vez, no cuenta para ningún tiempo, no lle
 5. *La tormenta*: ráfagas de lado. Una seta da el impulso y otra, gigante, espera a mitad del vuelo.
 6. *El ciervo*: huida por una rama que se parte detrás y el gran vuelo final.
 
+**Nivel 3, la savia [Decidido el planteamiento; la mecánica está en prueba]:** por donde ruedas dejas un rastro de savia; si cierras un círculo, lo que queda dentro revive. Propuesta con imágenes en `Arte/Propuesta_savia`.
+- Tramos: el primer círculo, el jardín seco, bichos enzarzados que cortan el rastro, el ciervo que lo sigue, la raíz herida (descanso) y tres nudos con el ciervo detrás.
+- **Tiene que ser más duro que la propuesta**: a Arnau le pareció muy fácil. Falta concretar cómo. **[Decidido]**
+- Zona de prueba: tres claros con flores quietas, bichos que pinchan y cuatro flores en un solo círculo. Se abre con `?prueba=savia` en la dirección de la web y no sale en el mapa.
+
+**Nivel 4, el jefe [Decidido el planteamiento]:** engañar al ciervo con el rastro, que se enganche en un tronco y rodearlo. Tres fases (savia, esfera y hoja), un falso final y un último círculo sin ataques. No se le pega nunca.
+
+**La flor que da la esfera [Decidido, por hacer]:** en el jefe, una flor presta la esfera. Para que se reconozca, en el nivel 1 la esfera también tiene que nacer de una flor así.
+
 **Alturas legibles:** lo que está más abajo se pierde en la niebla y lo de arriba recibe más sol; la sombra señala dónde vas a caer.
 
 **La salida del nivel 1:** una zarza cierra el paso y solo la retira la flor grande, que bebe de tres capullos. La esfera tiene que despertarlos, cada uno detrás de un peligro, y una raíz de luz enseña cuántos faltan.

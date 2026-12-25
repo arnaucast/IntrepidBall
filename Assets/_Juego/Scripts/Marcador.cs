@@ -110,7 +110,7 @@ namespace IntrepidBall
                 centesimas = c;
                 tiempo.text = Formato(j.Tiempo);
             }
-            string texto = $"{j.Luces} / {j.LucesTotales}";
+            string texto = j.savia != null ? $"{j.savia.Curados} / {j.savia.Total}" : $"{j.Luces} / {j.LucesTotales}";
             if (estado.text != texto) estado.text = texto;
             if (aviso.enabled && Time.time > avisoHasta) aviso.enabled = false;
         }

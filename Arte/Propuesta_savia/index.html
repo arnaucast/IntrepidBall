@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La savia y el ciervo</title>
+<meta name="claude:search" content="Propuesta de diseño, en español, para un nivel de un juego de rodar una bola y para su jefe final, un ciervo enfermo. Tiene una demostración para dibujar círculos de savia con el dedo, escenas ilustradas de cada tramo y de cada fase, y los consejos de expertos en jefes en los que se basa. Bosque al atardecer, color miel.">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@800&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2b93b,#1f1407);--ink:light-dark(#2a1505,#f8e2ac);--bosque:#17301d;--claro:#f6e7bd;--zarza:light-dark(#7a1248,#f08fc0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+section,header{padding:clamp(32px,5vw,68px) max(5vw,16px)}section>*,header>*{max-width:1240px;margin-inline:auto}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,5.4vw,52px)}h2{font-size:clamp(32px,4.4vw,44px)}h3{font-size:23px}
+p{margin:.6em 0;max-width:66ch}a{color:inherit}
+header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:24px 48px;align-items:center;max-width:1340px;margin:auto}header>*{margin:0}
+.idea{font-size:21px;line-height:1.35}
+#demo{display:block;width:100%;max-width:400px;margin:auto;touch-action:none;cursor:grab;border-radius:6px;user-select:none}
+.pie{display:flex;gap:12px;align-items:center;justify-content:space-between;max-width:400px;margin:10px auto 0;font-size:16px;line-height:1.3}
+button{font:700 16px "Alegreya Sans",sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:6px;background:var(--bosque);color:var(--claro);cursor:pointer;flex:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--zarza);outline-offset:2px}
+.osc{background:var(--bosque);color:var(--claro);--zarza:#f39ac8}
+.esc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 24px;margin-top:28px}
+figure{margin:0}figure svg{display:block;width:100%;border-radius:6px}figcaption p{margin:.35em 0 0}figcaption h3{margin-top:12px}
+.paso{color:var(--zarza);font-weight:700}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 48px;margin-top:28px}dt{font:800 23px/1.1 Alegreya,serif}dd{margin:.3em 0 0}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 48px}ul,ol{padding-left:1.2em;margin:.6em 0}li{margin:.45em 0}
+ol li::marker{font-weight:700}small{font-size:15px}
+@media(max-width:820px){header{grid-template-columns:minmax(0,1fr)}.esc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.esc,dl,.dos{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><div>
+<h1>Nivel 3, la savia, y el ciervo guardián</h1>
+<p class="idea">Por donde ruedas dejas un rastro de savia. Si cierras un círculo, lo que queda dentro revive.</p>
+<p>Esa es la idea del nivel 3, y con ella se libera después al ciervo. No se le pega ni una vez: se le rodea y se le cura. Se juega con lo mismo de siempre, inclinar y tocar.</p>
+<p>Pruébala en el dibujo: arrastra la bola y rodea las flores secas. Luego rodea al ciervo tres veces.</p>
+<p><small>Es una propuesta. En el juego no se ha tocado nada.</small></p>
+</div><div><svg id="demo" viewBox="0 0 360 560" role="img" aria-label="Demostración: arrastra la bola para rodear flores y al ciervo"></svg>
+<div class="pie"><span id="dice" aria-live="polite">Arrastra la bola con el dedo o el ratón</span><button id="otra">Empezar otra vez</button></div></div></header>
+
+<section class="osc"><h2>Nivel 3: seis tramos para una sola idea</h2>
+<p>Caes de las copas al pie del Gran Árbol, al atardecer. Sus raíces están heridas y gotean savia. El rastro mide unos 18 metros: si es más largo, se borra por detrás. Se mide en metros y no en segundos, así que pararse a pensar no castiga.</p>
+<div class="esc" id="nivel"></div></section>
+
+<section><div class="dos"><div><h2>Las reglas de la savia</h2><ul>
+<li>El círculo no tiene que ser perfecto. Basta con pasar cerca de tu propio rastro y se cierra solo.</li>
+<li>Las zarzas cortan el rastro. No te quitan nada, solo hay que volver a empezar el círculo.</li>
+<li>Al saltar, el rastro sigue: cae en gotas y pinta el suelo debajo.</li>
+<li>La estela elegida en la semilla se sigue viendo en el aire. La savia va siempre en el suelo, para que no se confundan.</li></ul></div>
+<div><h2>Lo que se esconde</h2><ul>
+<li><b>La gema.</b> Detrás de unas raíces huecas hay un estanque de savia con cuatro brotes que se vuelven a secar. Hay que encerrarlos todos en un solo círculo, casi con el rastro justo.</li>
+<li><b>La bola Nido.</b> Una ramita suelta en el camino señala un nido vacío, fuera de la senda. Al rodearlo, las ramas se trenzan y aparece dentro el huevo azul.</li>
+<li><b>Las tres estrellas.</b> Tiempo, todas las luces, y no perder el escudo ni caer. Cada bicho curado suelta una luz que cuenta.</li></ul></div></div></section>
+
+<section class="osc"><h2>Qué hace divertido a un jefe</h2>
+<p>Esto es lo que recomiendan varios diseñadores y críticos, y cómo lo cumple el ciervo.</p>
+<dl>
+<div><dt>Es un examen de lo aprendido</dt><dd>Mike Stout, que trabajó en Ratchet &amp; Clank, define al jefe como una prueba de lo que el juego te ha enseñado. <b>El ciervo</b> pide la savia, la esfera y la hoja: lo de los tres niveles.</dd></div>
+<div><dt>También es una historia</dt><dd>Stout la divide en ocho momentos: preparación, entrada, ataques básicos, complicación, giro central, todo a la vez, derrota y premio. <b>El ciervo</b> los recorre en ese orden.</dd></div>
+<div><dt>Importa quién es</dt><dd>Josh Bycer pide que el jefe pese en la historia y no salga de la nada. <b>El ciervo</b> te salvó en la introducción, y lo has visto empeorar en cada nivel.</dd></div>
+<div><dt>El lugar juega</dt><dd>Bycer quiere que el escenario forme parte del combate. <b>Aquí</b> es el claro donde las zarzas atraparon al ciervo, y sus troncos son lo que te permite frenarlo.</dd></div>
+<div><dt>Sorprende sin ser injusto</dt><dd>Jeff Vogel elogia que Cuphead cambie el orden y el ritmo de los ataques, y que casi siempre se pueda sobrevivir. <b>El ciervo</b> avisa siempre igual, pero no ataca siempre en el mismo orden.</dd></div>
+<div><dt>Ganar no tiene que ser matar</dt><dd>Fumito Ueda dudaba de que derribar a un ser vivo tuviera que sentirse como un triunfo, y en Shadow of the Colossus le puso música triste. <b>Aquí</b> la última acción es un abrazo de savia, casi en silencio.</dd></div>
+</dl></section>
+
+<section><h2>El jefe: engañar, frenar, rodear</h2>
+<p>El ciervo sigue tu rastro. Lo llevas contra un tronco viejo, se le enganchan las astas y tienes unos segundos para rodearlo. Cada círculo le quita una capa de zarzas, y esas capas son su barra de vida: no hace falta ninguna en pantalla. Cada fase cambia una cosa, para que nunca repitas lo mismo tres veces.</p>
+<div class="esc" id="jefe"></div></section>
+
+<section class="osc"><div class="dos"><div><h2>Para que sea justo</h2><ul>
+<li>El claro entero cabe en la pantalla en vertical. Nada ataca desde fuera.</li>
+<li>Antes de embestir rasca el suelo, baja la cabeza y brama, cerca de un segundo. Se ve y se oye.</li>
+<li>Una vez lanzado, casi no gira. Si te apartas a tiempo, siempre falla.</li>
+<li>Si mueres, vuelves al principio de esa fase, no del combate, y sin repetir la entrada.</li>
+<li>Tras fallar varias veces en una fase, se queda enganchado un poco más. No se anuncia.</li></ul></div>
+<div><h2>Duración y premios</h2><ul>
+<li>Unos tres minutos si sale bien, con un respiro después de cada círculo.</li>
+<li>Tres estrellas: tiempo, todas las luces que sueltan las zarzas, y no perder el escudo ni caer.</li>
+<li>Al liberarlo te regala la bola Cochinilla. Si no has perdido el escudo, también la estela de mariposas, como ya dice la semilla.</li>
+<li>En el mapa, su raíz se vuelve dorada, florece su rama y se abre la nieve.</li>
+<li>No tiene gema: las 15 son de los niveles normales.</li></ul></div></div></section>
+
+<section><h2>Lo que necesito que decidas</h2><ol>
+<li><b>La savia como rastro que cura al cerrar el círculo.</b> Es mi recomendación. También pensé en savia pegajosa para trepar, pero desde arriba apenas se vería, y en corrientes que te llevan, pero ahí juegas menos tú.</li>
+<li><b>Que el ciervo siga tu rastro.</b> Lo que te ayuda también te delata. Es el giro del nivel 3 y la base del jefe.</li>
+<li><b>Un jefe con tres fases y un falso final.</b> Si lo prefieres más corto, quitaría la fase de la hoja.</li></ol>
+<p>Lo que más dudas me da es cómo se siente hacer círculos inclinando el móvil. Por eso empezaría por una prueba pequeña, solo con la savia y tres flores, para que la pruebes antes de construir el nivel. Los metros y los segundos se ajustarían ahí.</p>
+<p><small>Fuentes: <a href="https://www.gamedeveloper.com/design/boss-battle-design-and-structure">Mike Stout, estructura de un jefe</a>; <a href="https://www.gamedeveloper.com/design/3-elements-that-every-great-boss-fight-needs">Josh Bycer, tres elementos de un gran jefe</a>; <a href="https://gamedeveloper.com/design/cuphead-cruelty-and-selling-unfairness-to-you-">Jeff Vogel, sobre Cuphead</a>; <a href="https://gamedeveloper.com/design/fumito-ueda-on-weaving-empathy-into-victory-in-i-shadow-of-the-colossus-i-">Fumito Ueda, sobre Shadow of the Colossus</a>. Los fondos son capturas del juego retocadas; lo demás está dibujado encima.</small></p></section>
+
+<script>
+{
+const R=n=>{let s=n*9301+49297;return()=>(s=(s*9301+49297)%233280)/233280};
+const g=(x,y,r,e,s=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${e}</g>`;
+const linea=(d,c,w,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
+const savia=(d,lleno)=>(lleno?`<path d="${d}" fill="#ffd34d" opacity=".38"/>`:'')+linea(d,'#7a3c00',13,'opacity=".45"')+linea(d,'#f59a0c',9)+linea(d,'#ffe58a',3);
+// zarza que recorre una lista de puntos
+const zarza=(p,n=1,w=6)=>{const r=R(n);let a='',b='',t='';for(let i=0;i<p.length-1;i++){const[x,y]=p[i],[u,v]=p[i+1],L=Math.hypot(u-x,v-y),m=Math.max(2,Math.round(L/13));for(let k=0;k<=m;k++){const q=k/m,X=x+(u-x)*q,Y=y+(v-y)*q,c=()=>(r()-.5)*w*2.6;a+=(a?'L':'M')+(X+c())+' '+(Y+c());b+=(b?'L':'M')+(X+c())+' '+(Y+c());const h=r()*6.3;t+=`M${X} ${Y}l${Math.cos(h)*w*2.3} ${Math.sin(h)*w*2.3}`}}
+ return linea(a,'#22040f',w+3,'opacity=".5" transform="translate(3 5)"')+linea(t,'#a8497c',2)+linea(a,'#4d0f2c',w)+linea(b,'#7d1f4b',w*.6)};
+const aro=(x,y,r,h=0,n=18)=>Array.from({length:n+1},(_,i)=>{const a=h+(6.283-h*2)*i/n-1.57;return[x+Math.cos(a)*r,y+Math.sin(a)*r]});
+const circ=(x,y,a,b=a)=>`M${x-a} ${y}a${a} ${b} 0 1 1 ${2*a} 0a${a} ${b} 0 1 1 ${-2*a} 0Z`;
+const bola=(x,y,o={})=>`<ellipse cx="${x+5}" cy="${y+(o.alto||6)}" rx="13" ry="12" opacity=".4"/>`+(o.hoja?g(x,y,-25,`<path d="M0-40C30-24 30 20 0 42C-30 20-30-24 0-40Z" fill="#8fce3c" stroke="#3f7a1c" stroke-width="2"/>`+linea('M0-34V36','#e4f7a4',2.5)):'')+
+ `<circle cx="${x}" cy="${y}" r="13" fill="#b98a52"/><path d="M${x-10} ${y-4}q10 7 20-1M${x-8} ${y+6}q9-5 17 1M${x-2} ${y-12}q-5 12 2 24" stroke="#6b4322" stroke-width="2" fill="none"/><circle cx="${x-4}" cy="${y-5}" r="4" fill="#fff" opacity=".45"/><circle cx="${x}" cy="${y}" r="17" fill="none" stroke="#dff3f7" stroke-width="3.5" opacity=".95"/>`+
+ (o.luz?`<circle cx="${x+30}" cy="${y-14}" r="11" fill="#fff3b0" opacity=".45"/><circle cx="${x+30}" cy="${y-14}" r="6" fill="#fffbe0"/>`+linea(`M${x-22} ${y-24}A33 33 0 0 1 ${x+27} ${y-20}`,'#fff3b0',2.5,'opacity=".7"'):'');
+const flor=(x,y,v,s=1)=>g(x,y,0,`<ellipse cx="3" cy="5" rx="17" ry="14" opacity=".3"/>`+[0,60,120,180,240,300].map(a=>`<ellipse cy="${v?-12:-9}" rx="${v?7:4}" ry="${v?11:9}" transform="rotate(${a+(v?0:12)})" fill="${v?'#fff2f6':'#8b7a63'}" stroke="${v?'#f07fa6':'#4d3f2e'}" stroke-width="1.5"/>`).join('')+`<circle r="6" fill="${v?'#ffc52e':'#4d3f2e'}"/>`,s);
+const bicho=(x,y,r,v)=>g(x,y,r,`<ellipse cx="3" cy="4" rx="13" ry="15" opacity=".35"/>`+linea('M-14-6L14-6M-15 2L15 2M-13 10L13 10','#1d1010',2)+`<circle cy="-12" r="7" fill="#1d1010"/><ellipse cy="2" rx="11" ry="13" fill="${v?'#e2331f':'#54203f'}"/><path d="M0-10V15" stroke="#1d1010" stroke-width="2"/>`+[[-5,-3],[5,-3],[-5,6],[5,6]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="2.4" fill="#1d1010"/>`).join('')+(v?'':zarza([[-11,6],[0,-2],[11,5]],5,2.5)));
+// ciervo visto desde arriba, mirando hacia arriba; z = capas de zarza (0 a 3)
+const asta=k=>linea(`M${k*4}-52C${k*14}-58 ${k*20}-70 ${k*17}-88M${k*14}-62L${k*31}-70M${k*19}-74L${k*32}-88M${k*31}-70L${k*38}-80`,'#efe6cd',4)+[[17,-88],[32,-88],[38,-80]].map(c=>`<circle cx="${k*c[0]}" cy="${c[1]}" r="3.4" fill="#ffd95e"/>`).join('');
+const ciervo=(x,y,r,z,s=1)=>g(x,y,r,`<path d="M-13-24Q-20 10-12 40Q0 54 12 40Q20 10 13-24L7-62H-7Z" transform="translate(7 9)" opacity=".38"/>`+linea('M-12-16L-19-27M12-16L19-27M-11 32L-18 43M11 32L18 43','#5e3a1f',7)+`<path d="M-13-22Q-20 8-13 36Q0 52 13 36Q20 8 13-22Q8-32 0-32Q-8-32-13-22Z" fill="#5a3319" stroke="#f0c98c" stroke-width="1.5"/><path d="M-5-24Q-8 8-4 40Q0 45 4 40Q8 8 5-24Z" fill="#7f4e29"/><path d="M-8-26L-5-50H5L8-26Z" fill="#6b3f20"/><path d="M-8-50Q-7-68 0-74Q7-68 8-50Q0-42-8-50Z" fill="#7f4e29" stroke="#f0c98c" stroke-width="1.2"/><ellipse cx="-14" cy="-50" rx="7" ry="3.4" fill="#7b4a24" transform="rotate(20 -14 -50)"/><ellipse cx="14" cy="-50" rx="7" ry="3.4" fill="#7b4a24" transform="rotate(-20 14 -50)"/>`+[[-8,2],[9,14],[-7,24],[8,-10]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="3" fill="${z?'#5c8a35':'#f2d9a6'}"/>`).join('')+asta(1)+asta(-1)+
+ `<circle cx="-6" cy="-58" r="2.6" fill="${z>2?'#e02a86':'#bff3ff'}"/><circle cx="6" cy="-58" r="2.6" fill="${z>0?'#e02a86':'#bff3ff'}"/>`+(z>0?zarza([[-15,-14],[0,-4],[15,-16]],3,3.5):'')+(z>1?zarza([[-16,10],[0,20],[17,8]],7,4):'')+(z>2?zarza([[-13,36],[2,28],[14,38]],9,4)+zarza([[-8,-36],[8,-44]],4,3):''),s);
+const tronco=(x,y,l,r,roto)=>g(x,y,r,`<rect x="${-l/2+4}" y="-9" width="${l}" height="28" rx="8" opacity=".4"/><rect x="${-l/2}" y="-14" width="${l}" height="28" rx="8" fill="#6d4a2c"/>`+linea(`M${-l/2+10}-5H${l/2-12}M${-l/2+16} 5H${l/2-20}`,'#4a2f19',2)+`<ellipse cx="${l/2-5}" rx="7" ry="13" fill="#d8ab68"/><ellipse cx="${l/2-5}" rx="3.5" ry="7" fill="none" stroke="#8c6234" stroke-width="2"/>`+(roto?`<path d="M-14-16L-4-4L-12 2L0 16L12 16L4 3L13-5L6-16Z" fill="#2c1a0c"/>`:''));
+const guia=d=>linea(d,'#fff',4,'stroke-dasharray="2 11" opacity=".95"');
+const punta=(x,y,r)=>g(x,y,r,'<path d="M-9 6L0-8L9 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>');
+const luz=(x,y)=>`<circle cx="${x}" cy="${y}" r="10" fill="#fff2a8" opacity=".35"/><circle cx="${x}" cy="${y}" r="4.5" fill="#fffbe6"/>`;
+const fondo=f=>`<image href="${f}.jpg" width="360" height="560" preserveAspectRatio="xMidYMid slice"/>`;
+const pinta=(id,l)=>document.getElementById(id).innerHTML=l.map(([f,paso,t,x,e,alto])=>`<figure><svg viewBox="${alto||'0 0 360 560'}" role="img" aria-label="${t}">${fondo(f)}${e}</svg><figcaption><h3>${t}</h3><p>${paso?`<span class="paso">${paso}.</span> `:''}${x}</p></figcaption></figure>`).join('');
+const V='0 60 360 430';
+
+pinta('nivel',[
+['senda','Enseñar','El primer círculo','Un charco de savia te empapa. Delante, una flor seca en mitad del paso. Al esquivarla ya casi la has rodeado: se abre y sus raíces tienden un puente.',
+ `<ellipse cx="160" cy="440" rx="52" ry="30" fill="#b45f06"/><ellipse cx="160" cy="436" rx="46" ry="25" fill="#f7a51c"/><ellipse cx="146" cy="428" rx="16" ry="6" fill="#ffe58a"/>`+savia('M160 430C150 380 220 360 228 290C234 230 190 190 150 200C105 212 92 262 110 300C120 322 140 340 160 348')+flor(163,268,1,1.7)+guia('M172 352C185 354 197 350 206 342')+bola(160,349),V],
+['senda','Enseñar','El jardín seco','Varias flores a la vez. Puedes ir de una en una o abrazar dos con el mismo círculo. El rastro tiene un límite, así que hay que elegir por dónde.',
+ savia('M210 420C250 390 246 320 200 300C150 290 96 320 100 376C104 424 160 444 212 420Z',1)+flor(142,364,1,1.2)+flor(200,360,1,1.2)+flor(120,220,0,1.2)+flor(208,170,0,1.2)+luz(160,262)+luz(170,120)+bola(212,420),V],
+['senda','Complicar','Bichos enzarzados','Cruzan el camino y cortan tu rastro. No se les golpea: se les encierra, y vuelven a ser las mariquitas de siempre.',
+ savia('M215 300C216 240 140 226 110 266C84 310 120 356 168 350C200 346 214 326 215 300Z',1)+bicho(158,292,40,1)+bicho(210,170,200,0)+guia('M206 192C190 222 176 210 160 200')+bicho(110,430,80,0)+savia('M190 480C196 462 200 450 198 438')+savia('M172 410C160 400 150 396 146 380')+bola(215,300),V],
+['senda','Dar un giro','Te sigue por el rastro','El ciervo ya solo ve por un ojo y sigue la savia que dejas. Pasa junto a una barrera de zarzas y apártate: embiste y te abre el camino.',
+ zarza([[70,168],[130,176],[190,166],[254,174]],8,8)+savia('M150 450C140 380 180 330 168 270C160 230 170 214 200 214C224 214 236 230 236 250')+ciervo(158,370,6,2,.95)+guia('M168 280C166 250 166 226 166 204')+punta(166,190,0)+bola(236,252),V],
+['senda','Descanso','La raíz herida','Nada te persigue. Un hilo de savia corre por la raíz del Gran Árbol y enciende el suelo a tu paso. A un lado se intuye el estanque de la gema.',
+ linea('M130 520C100 420 220 340 160 250C130 200 180 130 160 40','#4a2c14',44)+linea('M130 520C100 420 220 340 160 250C130 200 180 130 160 40','#7b5130',36)+savia('M130 520C100 420 220 340 160 250C130 200 180 130 160 40')+`<ellipse cx="276" cy="238" rx="38" ry="28" fill="#a85a06"/><ellipse cx="276" cy="235" rx="32" ry="22" fill="#f7a51c"/><path d="M276 214L288 230L276 252L264 230Z" fill="#7ff0c2" stroke="#eafff6" stroke-width="2"/>`+luz(150,150)+luz(190,190)+luz(120,300)+bola(178,330),V],
+['senda','Demostrar','Tres nudos y un instante','Tres nudos de zarza cierran la salida y él viene detrás: hay que rodearlos sin que te alcance. El último círculo lo coge también a él. Por un segundo te mira con los ojos limpios. Luego la zarza se lo lleva al claro.',
+ zarza(aro(112,150,17),2,6)+zarza(aro(222,140,17),6,6)+zarza([[80,96],[160,104],[250,94]],4,8)+savia('M232 330C236 262 190 226 150 236C96 250 82 330 104 386C124 430 210 436 226 384C230 368 232 350 232 330Z',1)+ciervo(162,352,20,1,1)+bola(232,330),V]]);
+
+pinta('jefe',[
+['claro-zarza','Entrada','El claro de la introducción','Es el mismo sitio donde lo atraparon. Las zarzas se cierran detrás de ti, el ciervo se levanta y brama. Dura unos segundos y ya puedes moverte.',
+ ciervo(178,322,180,3,1.15)+bola(176,505)],
+['claro','Primera fase','Engaña al ciervo','Sigue tu savia. Llévalo hacia un tronco viejo y apártate: se le enganchan las astas. Rodéalo antes de que se suelte y cae la primera capa.',
+ tronco(118,300,96,-8,1)+tronco(262,300,60,70)+savia('M206 520C150 520 90 480 92 420C96 350 150 330 190 360C226 396 200 470 150 474')+ciervo(134,400,-6,3,1)+bola(146,476)+guia('M134 478C110 474 96 462 90 446')],
+['claro','Segunda fase','La esfera rompe la coraza','La zarza lo acoraza con tres nudos que cortan la savia. La flor del claro te presta la esfera para romperlos; después, el círculo. Ahora también patea el suelo y salen raíces: se saltan.',
+ savia('M96 470C90 440 88 420 92 398')+ciervo(178,378,30,2,1)+zarza(aro(130,340,10),3,5)+zarza(aro(238,352,10),4,5)+zarza(aro(182,452,10),6,5)+linea('M60 330Q178 236 300 330','#5b1737',7)+linea('M74 340Q178 256 286 340','#c4588f',2.5,'stroke-dasharray="3 9"')+flor(288,466,1,1.1)+bola(100,384,{luz:1})],
+['claro-sano','Falso final','Un momento de calma','Se tumba. Callan los tambores y sale una mariposa. Entonces la puerta retumba y una raíz de zarza lo engancha otra vez. El enemigo nunca ha sido él.',
+ ciervo(178,410,-14,0,1)+zarza([[180,206],[196,252],[186,300],[196,340]],8,8)+[[120,330],[250,380],[110,460]].map(c=>g(c[0],c[1],20,'<path d="M0 0C-14-14-18 4 0 3C18 4 14-14 0 0Z" fill="#7fd0ff" stroke="#17485f"/>')).join('')+bola(248,480)],
+['claro','Tercera fase','Todo a la vez, y él te ayuda','El suelo se abre alrededor y sopla aire de abajo. Saltas y planeas en círculo sobre las grietas, y la savia cae en gotas. El ciervo tira de la raíz para resistirse: cada tirón te da un hueco.',
+ `<path d="${circ(178,410,104,96)}${circ(178,410,62,60)}" fill="#1a0b10" fill-rule="evenodd"/><path d="${circ(178,410,96,88)}${circ(178,410,68,66)}" fill="#3e1526" fill-rule="evenodd"/>`+zarza([[180,206],[196,262],[182,320],[188,360]],8,9)+ciervo(178,424,10,1,.85)+linea('M260 448C244 496 176 512 126 482C84 450 78 390 104 350','#ffc02e',7,'stroke-dasharray="1 14"')+linea('M112 440v-22M242 480v-22M150 488v-16M96 390v-20','#d9f3ff',2.5,'opacity=".7"')+bola(110,338,{hoja:1,alto:24})],
+['claro-sano','Final','El último círculo','Nadie ataca. Solo queda rodearlo una vez más, despacio, con la música casi callada. Las zarzas se secan hasta la puerta, él baja la cabeza y te levanta con las astas.',
+ savia(circ(178,400,84,92),1)+ciervo(178,410,0,0,1.15)+[[92,300],[268,310],[84,480],[276,480],[130,512],[228,514]].map(c=>flor(...c,1,.8)).join('')+luz(120,360)+luz(236,360)+luz(120,440)+luz(238,440)+bola(178,308)]]);
+
+// demostración
+const svg=document.getElementById('demo'),dice=document.getElementById('dice'),quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+svg.innerHTML=fondo('claro')+'<g id="cosas"></g><g id="rastro"></g><g id="labola"></g>';
+const [cosas,rastro,laBola]=['cosas','rastro','labola'].map(i=>document.getElementById(i));
+let flores,capas,b,meta,pts,solo=true,brillo=0,area='',cola=[],antes=0,reloj=0;
+const pon=()=>cosas.innerHTML=flores.map(f=>flor(f.x,f.y,f.v,1.1)).join('')+ciervo(178,362,capas?180:0,capas,.8)+(capas?'':[[150,300],[210,305],[130,400],[226,400]].map(c=>flor(...c,1,.6)).join(''));
+const nuevo=()=>{flores=[{x:104,y:482},{x:252,y:482},{x:178,y:266}];capas=3;b={x:178,y:520};meta={...b};cola=[];pts=[{...b}];area='';pon()};
+const dentro=(x,y,p)=>{let d=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i].y>y)!==(p[j].y>y)&&x<(p[j].x-p[i].x)*(y-p[i].y)/(p[j].y-p[i].y)+p[i].x)d=!d;return d};
+const camino=p=>'M'+p.map(q=>q.x.toFixed(1)+' '+q.y.toFixed(1)).join('L');
+const cierra=p=>{let algo=false;for(const f of flores)if(!f.v&&dentro(f.x,f.y,p))f.v=algo=true;
+ if(capas&&dentro(178,362,p)){capas--;algo=true}
+ if(!algo)return;area=camino(p)+'Z';brillo=1;pts=[{...b}];pon();
+ dice.textContent=!capas?'Libre. Así acaba el jefe':capas<3?(capas>1?'Al ciervo le quedan 2 capas':'Al ciervo le queda 1 capa')+' de zarza':'Una flor ha revivido'};
+const pinto=()=>{rastro.innerHTML=(area?`<path d="${area}" fill="#ffe27a" opacity="${brillo*.8}"/>`:'')+(pts.length>1?savia(camino(pts)):'');laBola.innerHTML=bola(b.x,b.y)};
+const anda=()=>{while(cola.length&&Math.hypot(cola[0].x-b.x,cola[0].y-b.y)<5)cola.shift();if(cola.length)meta=cola[0];const dx=meta.x-b.x,dy=meta.y-b.y,d=Math.hypot(dx,dy);if(d>1){const v=Math.min(d,solo?3.2:7);b.x+=dx/d*v;b.y+=dy/d*v}
+ const u=pts[pts.length-1];if(Math.hypot(b.x-u.x,b.y-u.y)>5){pts.push({...b});let L=0;
+  for(let i=pts.length-1;i>0;i--){L+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);
+   if(L>110&&Math.hypot(b.x-pts[i-1].x,b.y-pts[i-1].y)<13){const p=pts.slice(i-1);cierra(p);break}
+   if(L>520){pts=pts.slice(i);break}}}
+ if(brillo>0){brillo-=.02;if(brillo<=0)area=''}};
+const ejemplo=t=>{const s=[[104,482,40,40],[252,482,40,40],[178,362,72,76],[178,362,72,76],[178,362,72,76]],n=Math.floor(t/4.2),k=t/4.2-n;if(n>s.length){reloj=0;nuevo();dice.textContent='Arrastra la bola con el dedo o el ratón';return}if(n===s.length)return;const c=s[n],a=1.57+k*8;meta={x:c[0]+Math.cos(a)*c[2],y:c[1]+Math.sin(a)*c[3]}};
+const paso=t=>{let n=Math.min(120,Math.round((t-(antes||t-17))/16.7));if(n)antes=t;while(n-->0){if(solo&&!quieto){reloj+=.0167;ejemplo(reloj)}anda()}pinto();requestAnimationFrame(paso)};
+const pon2=e=>{const r=svg.getBoundingClientRect();cola.push({x:Math.max(66,Math.min(292,(e.clientX-r.left)*360/r.width)),y:Math.max(232,Math.min(545,(e.clientY-r.top)*560/r.height))})};
+svg.addEventListener('pointerdown',e=>{if(solo){solo=false;nuevo()}svg.setPointerCapture(e.pointerId);pon2(e)});
+svg.addEventListener('pointermove',e=>{if(e.buttons)pon2(e)});
+document.getElementById('otra').addEventListener('click',()=>{solo=false;nuevo();dice.textContent='Rodea las flores y al ciervo'});
+nuevo();requestAnimationFrame(paso);
+}
+</script></body></html>

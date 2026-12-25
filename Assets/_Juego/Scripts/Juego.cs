@@ -27,6 +27,7 @@ namespace IntrepidBall
         [Tooltip("Lo que hace el ciervo al terminar, si aparece")] public CiervoGuion ciervoFinal;
         [Tooltip("Solo en la introducción")] public Introduccion introduccion;
         [Tooltip("Solo en el menú")] public Mapa mapa;
+        [Tooltip("Solo donde hay rastro de savia")] public Savia savia;
 
         [Header("Tiempos objetivo (segundos)")]
         public float tiempoEstrella = 75f;
@@ -69,7 +70,7 @@ namespace IntrepidBall
         {
             foreach (Coleccionable c in FindObjectsByType<Coleccionable>(FindObjectsInactive.Include))
                 if (c.tipo == TipoColeccionable.Luz) LucesTotales++;
-            if (introduccion == null && mapa == null) Guardado.UltimaEscena = SceneManager.GetActiveScene().name;
+            if (introduccion == null && mapa == null && Progreso.DeEscena(SceneManager.GetActiveScene().name) >= 0) Guardado.UltimaEscena = SceneManager.GetActiveScene().name;
         }
 
         void Update()

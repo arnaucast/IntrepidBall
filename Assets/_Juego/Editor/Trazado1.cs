@@ -54,6 +54,7 @@ namespace IntrepidBall.Editor
             if (mapa == 0) Introduccion();
             if (mapa == 1) Nivel1();
             if (mapa == 2) Fin = 262;
+            if (mapa == 3) PruebaSavia();
         }
 
         /// Un paseo ancho y sin peligro, un arroyo y el claro del Gran Árbol.
@@ -64,6 +65,14 @@ namespace IntrepidBall.Editor
             Camino(4, 0, 66, 0, 75); Camino(6.1f, 0, 75, 0, 79); Camino(3.6f, 0, 82, 0, 92);
             Arroyo = new Rio { eje = Curva(34, 43, 12, 41, 0, 40, -12, 39.6f, -34, 36), medio = 1.6f, agua = -.13f, fondo = -.45f };
             Rios = new[] { Arroyo };
+        }
+
+        /// Tres claros en fila, separados por pasos estrechos: la zona de prueba de la savia.
+        static void PruebaSavia()
+        {
+            Fin = 88; CentroArroyo = -99;
+            Camino(3, 0, -2, 0, 9); Camino(5, 0, 14, 0, 23); Camino(2.7f, 0, 25, 0, 36);
+            Camino(5.2f, 0, 41, 0, 53); Camino(2.7f, 0, 55, 0, 67); Camino(5.2f, 0, 72, 0, 78);
         }
 
         static void Nivel1()
