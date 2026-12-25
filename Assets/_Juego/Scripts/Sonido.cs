@@ -37,6 +37,24 @@ namespace IntrepidBall
         /// Golpes de tambor desde que empezó la música: los espinos se mueven con él.
         public static float Pulso => yo != null ? yo.reloj / SegundosPorPulso : 0f;
         public static float SegundosPorPulso => yo != null ? 60f / yo.pulsosPorMinuto : 1f;
+        /// Cada bola suena distinta al rodar, encima del sonido del suelo. Vacío = la de siempre.
+        public static void Rueda(string clip)
+        {
+            if (yo == null) return;
+            if (yo.fuenteBola == null) { yo.fuenteBola = yo.gameObject.AddComponent<AudioSource>(); yo.fuenteBola.loop = true; yo.fuenteBola.volume = 0f; }
+            yo.fuenteBola.clip = clip == "" ? null : Coleccion.Cargar<AudioClip>("rueda_" + clip);
+            if (yo.fuenteBola.clip != null) yo.fuenteBola.Play();
+        }
+
+        /// Al abrir un menú con el juego parado no debe quedarse sonando el rodar.
+        public static void Silencio()
+        {
+            if (yo == null) return;
+            foreach (AudioSource f in yo.fuentesRodar) f.volume = 0f;
+            if (yo.fuenteBola != null) yo.fuenteBola.volume = 0f;
+        }
+        AudioSource fuenteBola;
+
         public static void Tensar() { if (yo != null) yo.tensionHasta = Time.time + 0.4f; }
         public static void Callar() { if (yo != null) yo.callada = true; }
         readonly AudioSource[] voces = new AudioSource[8];
@@ -142,6 +160,12 @@ namespace IntrepidBall
             {
                 fuentesRodar[i].volume = Mathf.MoveTowards(fuentesRodar[i].volume, i == (int)suelo ? fuerza * volumenRodar : 0f, dt * 5f);
                 fuentesRodar[i].pitch = 0.7f + 0.45f * Mathf.Clamp01(v / 9f);
+            }
+
+            if (fuenteBola != null)
+            {
+                fuenteBola.volume = Mathf.MoveTowards(fuenteBola.volume, fuerza * 0.4f, dt * 5f);
+                fuenteBola.pitch = 0.6f + 0.6f * Mathf.Clamp01(v / 9f);
             }
 
             // En la cueva los sonidos se repiten a lo lejos.

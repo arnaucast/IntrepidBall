@@ -15,7 +15,7 @@ Una bola vista desde arriba que se mueve inclinando el móvil. **Tu cuerpo es el
 | Centrar el móvil | Dos dedos a la vez, en cualquier momento | No hace falta |
 
 - Al entrar, el juego se para y pide centrar con dos dedos: así se aprende haciéndolo. Vale sentado, de pie o tumbado.
-- Tumbado con la pantalla hacia el suelo cada uno inclina a su manera: la primera vez se pregunta (derecha y arriba) y se recuerda.
+- Tumbado con la pantalla hacia el suelo cada uno se mueve a su manera: la primera vez se pregunta (derecha y arriba) y se recuerda. A los lados vale volcar el móvil o girarlo como un volante, y basta con la mitad de inclinación.
 - En el mapa se pueden borrar todos los datos, siempre con confirmación, para empezar desde la introducción.
 
 ## Cámara y pantalla
@@ -27,7 +27,7 @@ Una bola vista desde arriba que se mueve inclinando el móvil. **Tu cuerpo es el
 - Toda ruta oculta tiene una pista visible desde el camino. Los árboles la tapan hasta que se descubre, para que en PC no se vea antes de tiempo.
 - Salas de puzzle: más altas que anchas. Si no caben, la cámara se aleja mientras la bola está dentro.
 - Si se gira el móvil, el juego se pausa y pide volver a ponerlo en vertical (iPhone no permite bloquear el giro en una web).
-- Un aro marca dónde caerá la bola: blanco, suelo; azul, enemigo que se puede pisar; rojo, vacío.
+- Solo la sombra de la bola dice dónde vas a caer. Se quitó el aro de colores: despistaba más de lo que ayudaba.
 
 ## Hilo conductor [Decidido]
 El **Gran Árbol** reparte la luz a cinco tierras por cinco raíces. Algo que viene de la lava, bajo sus raíces, las está apagando y enferma al guardián de cada tierra. La introducción lo enseña sin texto: la cámara sube, la luz recorre las cinco raíces la puerta de la plaza se agrieta, la zarza sale de ella, recorre las mismas raíces y las tierras se apagan una a una hasta la del ciervo. **Toda zarza nace siempre de esa puerta.** Cada mundo cura una raíz; el menú es el propio Árbol. Así ningún mundo aparece de golpe: siempre se llega siguiendo una raíz.
@@ -55,14 +55,15 @@ El **Gran Árbol** reparte la luz a cinco tierras por cinco raíces. Algo que vi
 
 La introducción sale solo la primera vez, no cuenta para ningún tiempo, no lleva texto, se puede saltar y se puede volver a ver desde el final de un nivel. Terminar el nivel 1 despierta solo una parte del bosque.
 
-**Los cinco tramos de la hoja (nivel 2):**
+**Los seis tramos de la hoja (nivel 2):**
 1. *Aprender*: el juego enseña el gesto (saltar y mantener) sobre ramas que te recogen; una rama elástica te lanza.
 2. *La subida*: corrientes de aire de tocón en tocón, cada vez más alto. A un lado, la gema.
-3. *El tronco hueco*: el cambio de ritmo. Aquí no se salta: se rueda por un camino estrecho en zigzag, con los pinchos debajo. Un descanso a la mitad y luces en cada esquina.
-4. *La tormenta*: ráfagas de lado. Una seta da el impulso y otra, gigante, espera a mitad del vuelo.
-5. *El ciervo*: huida por una rama que se parte detrás y el gran vuelo final.
+3. *El tronco hueco*: el cambio de ritmo. Aquí no se salta: se rueda por un camino estrecho en zigzag, con los pinchos debajo. El camino es de madera clara y no lo tapa ni la niebla ni la oscuridad; si te sales, la bola cae por fuera, a la vista. Un descanso a la mitad y luces en cada esquina.
+4. *La bandada*: una rama sin saltos que cruzan pájaros de lado, siempre al mismo ritmo. Avisan con un graznido y hojas, empujan (no quitan vida) y detrás de los nudos no te alcanzan. Cruzarla sin que te toquen da la estela de plumas.
+5. *La tormenta*: ráfagas de lado. Una seta da el impulso y otra, gigante, espera a mitad del vuelo.
+6. *El ciervo*: huida por una rama que se parte detrás y el gran vuelo final.
 
-**Alturas legibles:** lo que está más abajo se pierde en la niebla y lo de arriba recibe más sol; al planear, un aro y una línea señalan dónde vas a caer.
+**Alturas legibles:** lo que está más abajo se pierde en la niebla y lo de arriba recibe más sol; la sombra señala dónde vas a caer.
 
 **La salida del nivel 1:** una zarza cierra el paso y solo la retira la flor grande, que bebe de tres capullos. La esfera tiene que despertarlos, cada uno detrás de un peligro, y una raíz de luz enseña cuántos faltan.
 
@@ -109,6 +110,7 @@ Ideas por repartir, tres por mundo. Todas se usan con lo que ya hay: inclinar y 
 - Recorrido de salida a meta, con puntos de reaparición y vidas ilimitadas; el reloj no se para.
 - Escudo de un golpe. Sin escudo, el siguiente impacto te devuelve al último punto.
 - Los puntos de reaparición van después de cada reto, no en medio. Si mueres con erizos vivos, vuelve la manada entera.
+- **Los erizos aguantan dos golpes de la esfera.** Con el primero pierden las púas y se les escapa la luz por las grietas; con el segundo la sueltan. Atacan de uno en uno y, mientras están mareados, no pinchan. Esa luz cuenta, así que para las tres estrellas hay que vencerlos a todos.
 - Las compuertas abiertas quedan a ras del suelo, a la vista: se nota lo que has hecho.
 - Puertas que se abren al vencer a los enemigos de la zona o al resolver un puzzle.
 - **Tres estrellas:** tiempo, todas las luces y sin perder el escudo ni caer.
@@ -134,7 +136,9 @@ La puerta está en el centro de la plaza: una puerta circular partida en dos. Po
 Detrás de la puerta hay una tierra olvidada, la del fuego: su raíz se cortó y por eso enfermó a las demás. No se destruye, se vuelve a unir. Tres niveles de lava que mezclan lo aprendido y su jefe. Con las 15 gemas, una skin especial.
 
 ## Colección de skins [Decidido]
-Todas en una sola pantalla con secciones. Las no conseguidas se ven en silueta, con una pista. Una skin puede cambiar la forma de la bola (agujeros, jaula, anillos), pero **nunca su tamaño de choque**, para que los récords sean justos.
+La semilla de la esquina del mapa guarda **20 bolas y 10 estelas**. Hay una bola por parada: escondida en cada nivel y, en los jefes, regalo del guardián. Las que faltan se intuyen por la silueta, con una pista. Las estelas son de partículas y se ganan con retos o secretos. Una bola puede tener cualquier forma y su propio sonido al rodar, pero **nunca cambia el choque**, para que los récords sean justos.
+
+Mientras se prueba el juego, dentro de los niveles se puede abrir la semilla y usar todas. En la versión final no: se quita con `TodasEnLosNiveles` en `Coleccion.cs`. Los modelos salen de `Arte/Bolas` (Blender) con el menú IntrepidBall > Preparar la colección de bolas.
 
 | Sección | Ejemplos de cómo se consiguen |
 |---|---|

@@ -503,7 +503,7 @@ namespace IntrepidBall.Editor
             Objeto("Brillos", padre, m.Guardar("Brillos" + T1.Mapa), matBrillo);
             m = new Malla();
             for (float z = 4; z < T1.Fin - 2; z += 11)
-                for (int i = 0; i < 2; i++)
+                for (int i = 0; i < 2 && !(T1.Mapa == 2 && z > 88 && z < 146); i++) // dentro del tronco no: tapaban el camino
                     Cuadro(m, new Vector3(R(-4.5f, 4.5f), 4.6f + T1.Nivel(z), z + R(-3, 3)), Quaternion.Euler(0, 28, 0), R(1.8f, 2.8f), R(13, 17), Por(Lin("FFDBA0"), R(.16f, .27f) * (1 - .8f * T1.Maleza(z))));
             Objeto("Rayos de sol", padre, m.Guardar("Rayos" + T1.Mapa), matRayo);
         }

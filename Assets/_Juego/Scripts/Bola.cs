@@ -122,6 +122,14 @@ namespace IntrepidBall
             sinSuelo = 0.1f;
         }
 
+        /// Se ha salido del camino: cae hacia fuera y ya no vuelve.
+        public void Caer(Vector3 lado)
+        {
+            Vector3 v = cuerpo.linearVelocity;
+            cuerpo.linearVelocity = new Vector3(lado.x, v.y, lado.z);
+            sinControl = 0.1f;
+        }
+
         /// Agua que arrastra o hiedra que frena: velocidad que se suma mientras estés dentro.
         public void Arrastrar(Vector3 velocidad) => corriente = velocidad;
 
@@ -148,6 +156,7 @@ namespace IntrepidBall
             anclada = false;
             esperaSalto = 0f;
             if (estela != null) estela.Clear();
+            if (TryGetComponent(out Traje traje)) traje.Cortar();
         }
 
         void FixedUpdate()
@@ -240,8 +249,9 @@ namespace IntrepidBall
             tenia = TieneHoja;
             float quiere = TieneHoja ? 1f : conoceHoja ? 0.6f * Mathf.Clamp01(brote / segundosBrote) : 0f;
             lista = Mathf.MoveTowards(lista, quiere, Time.deltaTime * (TieneHoja ? 2.2f : 9f));
-            plegada.localScale = Vector3.one * (lista * (1f - abierta) * tam);
-            plegada.localPosition = Vector3.up * (0.46f * tam);
+            // Pequeña y a un lado, como un brote: no tapa la bola que hayas elegido.
+            plegada.localScale = Vector3.one * (0.62f * lista * (1f - abierta) * tam);
+            plegada.localPosition = new Vector3(0.2f, 0.42f, 0.24f) * tam;
             plegada.rotation = Quaternion.Euler(Mathf.Clamp(v.z, -9f, 9f) * -1.6f, 24f + 5f * Mathf.Sin(Time.time * 2.3f), Mathf.Clamp(v.x, -9f, 9f) * 1.6f);
             if (abierta <= 0f) return;
             hoja.localScale = new Vector3(abierta, abierta, 0.4f + 0.6f * abierta) * (0.35f + 0.65f * tam);
@@ -273,7 +283,8 @@ namespace IntrepidBall
             float subida = Mathf.Max(0f, transform.position.y - Radio - AlturaSuelo);
             sombra.gameObject.SetActive(hay);
             sombra.position = suelo.point + Vector3.up * 0.03f;
-            sombra.localScale = escalaSombra / (1f + suelo.distance * 0.25f);
+            // Es lo único que dice dónde vas a caer: que se vea bien también desde arriba.
+            sombra.localScale = escalaSombra * (EnSuelo ? 1f : 1.15f) / (1f + suelo.distance * 0.1f);
 
             // Suavizado: al caer en un suelo de otra altura no cambia de tamaño de golpe.
             tam = Mathf.Lerp(tam, 1f + subida * (rebotando ? crecePorMetroRebote : crecePorMetro), 1f - Mathf.Exp(-14f * Time.deltaTime));

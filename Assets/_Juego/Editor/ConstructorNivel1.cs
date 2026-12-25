@@ -25,7 +25,7 @@ namespace IntrepidBall.Editor
 
         static Transform grupo;
         static Transform tapaTunel, tapaGema, tapaHojas;
-        static Mesh cuadro, mRana, mRanaDormida, mMariquita, mErizo, mErizoBola, mGota;
+        static Mesh cuadro, mRana, mRanaDormida, mMariquita, mErizo, mErizoBola, mErizoHerido, mErizoBolaHerido, mGota;
         static Material mColor, mBola, mLuz, mBlanco, mAzul, mVerdeSeta, mRojo, mGema, mSkin, mEscudo, mFantasma, mSombra, mBrillo, mVerdeBrillo, mAzulBrillo, mPiedraOscura, mNaranja, mNaranjaBrillo, mVeta, mVetaOro, mHoja, mRama;
 
         [MenuItem("IntrepidBall/Reconstruir nivel 1")]
@@ -680,6 +680,8 @@ namespace IntrepidBall.Editor
             {
                 e.distanciaAviso = 8.5f;
                 e.rodando = Bosque.Objeto("Enroscado", e.transform, mErizoBola, mColor).transform;
+                e.vida = 2; e.herido = mErizoHerido; e.heridoRodando = mErizoBolaHerido;
+                Coger(TipoColeccionable.Luz, x, .6f, z, mLuz, .3f); Transform luz = grupo.GetChild(grupo.childCount - 1); luz.name = "Luz del erizo"; luz.SetParent(e.transform, true); luz.gameObject.SetActive(false); e.premio = luz;
             }
             Mancha(e.transform, 1.9f, 1.9f, -.55f);
         }
@@ -1187,31 +1189,51 @@ namespace IntrepidBall.Editor
             m.Esfera(new Vector3(0, .34f, -.03f), new Vector3(.018f, .155f, .43f), ne, 6, 6);
             mMariquita = m.Pintar((p, n, c) => Por(c, .7f + .5f * Ss(0, .45f, p.y))).Guardar("Mariquita");
 
-            m = new Malla(); Color pu = Lin("5A3A2C"), pu2 = Lin("F0C07A");
-            m.Esfera(new Vector3(0, .42f, 0), new Vector3(.5f, .42f, .55f), pu, 12, 8); m.Esfera(new Vector3(0, .32f, .5f), new Vector3(.27f, .22f, .28f), Lin("E8C090")); m.Esfera(new Vector3(0, .36f, .8f), Vector3.one * .08f, ne, 7, 5);
+            Color pu = Lin("5A3A2C"), pu2 = Lin("F0C07A"), roto = Lin("FFD24A");
+            for (int herida = 0; herida < 2; herida++)
+            {
+            // Herido: calvas donde había púas, la piel más pálida y grietas de luz.
+            bool mal = herida == 1; Color piel = mal ? Lin("A8705A") : pu;
+            m = new Malla();
+            m.Esfera(new Vector3(0, .42f, 0), new Vector3(.5f, .42f, .55f), piel, 12, 8); m.Esfera(new Vector3(0, .32f, .5f), new Vector3(.27f, .22f, .28f), Lin("E8C090")); m.Esfera(new Vector3(0, .36f, .8f), Vector3.one * .08f, ne, 7, 5);
             foreach (int l in new[] { -1, 1 }) m.Esfera(new Vector3(l * .15f, .5f, .6f), Vector3.one * .06f, ne, 7, 5);
             for (int i = 0; i < 46; i++)
             {
                 float t = Mathf.Acos(1 - i / 46f * 1.1f), g = i * 2.39996f; var d = new Vector3(Mathf.Sin(t) * Mathf.Cos(g), Mathf.Cos(t), Mathf.Sin(t) * Mathf.Sin(g));
-                if (d.z > .72f && d.y < .6f) continue;
+                if (d.z > .72f && d.y < .6f || mal && i % 5 != 0) continue;
                 Vector3 b = new Vector3(0, .42f, 0) + Vector3.Scale(d, new Vector3(.46f, .4f, .5f)), u = Vector3.Cross(d, Vector3.right).normalized * .085f, w = Vector3.Cross(d, u).normalized * .085f, p = b + d * .36f;
                 int k = m.v.Count; m.V(b + u, d, pu); m.V(b - u * .5f + w * .87f, d, pu); m.V(b - u * .5f - w * .87f, d, pu); m.V(p, d, pu2);
                 m.Tri(k, k + 1, k + 3, u + w * 1.7f); m.Tri(k + 1, k + 2, k + 3, -u); m.Tri(k + 2, k, k + 3, u - w * 1.7f);
             }
-            mErizo = m.Guardar("Erizo");
+            if (mal) Grieta(m, new Vector3(0, .42f, 0), new Vector3(.51f, .43f, .56f), roto);
+            if (mal) mErizoHerido = m.Guardar("ErizoHerido"); else mErizo = m.Guardar("Erizo");
             // Enroscado: una bola de púas con la barriga clara a un lado, para que se vea rodar.
-            m = new Malla(); m.Esfera(Vector3.zero, Vector3.one * .42f, pu, 12, 8);
+            m = new Malla(); m.Esfera(Vector3.zero, Vector3.one * .42f, piel, 12, 8);
             m.Esfera(Vector3.right * .2f, Vector3.one * .3f, Lin("E8C090"), 8, 6); m.Esfera(Vector3.left * .2f, Vector3.one * .3f, Lin("E8C090"), 8, 6);
             for (int i = 0; i < 64; i++)
             {
                 float y = 1 - (i + .5f) / 32f, q = Mathf.Sqrt(1 - y * y), g = i * 2.39996f; var d = new Vector3(y, q * Mathf.Cos(g), q * Mathf.Sin(g));
-                if (Mathf.Abs(y) < .86f) Bosque.Pua(m, d * .36f, d, .32f, .085f, i % 3 == 0 ? Lin("FFE0A0") : pu2);
+                if (Mathf.Abs(y) < .86f && (!mal || i % 5 == 0)) Bosque.Pua(m, d * .36f, d, .32f, .085f, i % 3 == 0 ? Lin("FFE0A0") : pu2);
             }
-            mErizoBola = m.Guardar("ErizoEnroscado");
+            if (mal) Grieta(m, Vector3.zero, Vector3.one * .43f, roto);
+            if (mal) mErizoBolaHerido = m.Guardar("ErizoEnroscadoHerido"); else mErizoBola = m.Guardar("ErizoEnroscado");
+            }
 
             m = new Malla(); m.Prisma(Contorno(.55f, .55f, 6, 1, 0), 0, .45f, .28f, Color.white, Por(Color.white, .6f)); int kk = m.v.Count;
             Vector3 pico = Vector3.down * .7f; for (int i = 0; i < 6; i++) { float a = i * 1.0472f, b = a + 1.0472f; Vector3 A = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * .55f, B = new Vector3(Mathf.Cos(b), 0, Mathf.Sin(b)) * .55f; m.Cara(Por(Color.white, .7f), A + B, A, B, pico); }
             mGota = m.Guardar("Gema");
+        }
+
+        /// Grietas en zigzag por el lomo, del color de la luz que se escapa.
+        static void Grieta(Malla m, Vector3 c, Vector3 radios, Color luz)
+        {
+            foreach (var (az, incl) in new[] { (20f, 0f), (150f, .25f), (265f, -.2f) })
+                for (int k = 0; k < 6; k++)
+                {
+                    Vector3 D(int q) { float al = -10 + q * 24, w = (az + (q % 2 * 2 - 1) * 13) * Mathf.Deg2Rad; al *= Mathf.Deg2Rad; return new Vector3(Mathf.Cos(al) * Mathf.Cos(w) + incl * Mathf.Sin(al), Mathf.Sin(al), Mathf.Cos(al) * Mathf.Sin(w)).normalized; }
+                    Vector3 a = D(k), b = D(k + 1), l = Vector3.Cross(a, b).normalized * .055f; Vector3 P(Vector3 d, float g) => c + Vector3.Scale((d + l * g).normalized, radios) * 1.02f;
+                    m.Cara(luz, a + b, P(a, -1), P(a, 1), P(b, 1), P(b, -1));
+                }
         }
 
         static void PintaPajaro(Malla m, Color c)
@@ -1252,7 +1274,7 @@ namespace IntrepidBall.Editor
             Hijo(PrimitiveType.Sphere, visual, Vector3.one, mBola);
 
             escudo = Bosque.Objeto("Escudo", g.transform, CrearAnillo(), mEscudo);
-            escudo.transform.localScale = Vector3.one * .85f;
+            escudo.transform.localScale = Vector3.one * .98f;
             escudo.transform.localPosition = Vector3.down * .42f;
             bola.escudo = escudo.transform;
 
@@ -1272,17 +1294,6 @@ namespace IntrepidBall.Editor
             bola.hoja = Bosque.Objeto("Hoja para planear", g.transform, MallaHoja(), mHoja).transform;
             bola.plegada = new GameObject("Hoja plegada").transform; bola.plegada.SetParent(g.transform, false); bola.plegada.localScale = Vector3.zero;
             foreach (int l in new[] { -1, 1 }) { Transform p = Bosque.Objeto("Media hoja", bola.plegada, MallaHoja(), mHoja, new Vector3(l * .1f, .1f, 0)).transform; p.localScale = new Vector3(.24f, .4f, .4f); p.localRotation = Quaternion.Euler(0, l * 24, l * -14); }
-
-            var caida = new GameObject("Aro de caída").AddComponent<AroCaida>();
-            caida.gameObject.AddComponent<MeshFilter>().sharedMesh = CrearAnillo();
-            var aro = caida.gameObject.AddComponent<MeshRenderer>();
-            Bosque.Pintable(aro, mBlanco);
-            caida.aro = aro;
-            caida.bola = bola;
-            caida.enSuelo = mBlanco;
-            caida.enEnemigo = mAzul;
-            caida.enVacio = mRojo;
-            var guia = new GameObject("Línea hasta donde caes").AddComponent<LineRenderer>(); guia.positionCount = 2; guia.startWidth = .05f; guia.endWidth = .16f; guia.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; guia.sharedMaterial = mBlanco; guia.enabled = false; caida.guia = guia;
 
             esfera = new GameObject("Esfera de luz").AddComponent<EsferaLuz>();
             esfera.bola = bola;
@@ -1595,7 +1606,7 @@ namespace IntrepidBall.Editor
             mRama = Mat("RamaGrande", "FFFFFF"); mRama.SetFloat("_Mundo", 1); mRama.SetTexture("_BaseMap", Tex("detalle")); mRama.SetFloat("_Sombra", .5f);
             mHoja = Mat("HojaPlaneo", "FFFFFF"); mHoja.SetFloat("_Cull", 0); mHoja.SetFloat("_Sombra", .3f); mVetaOro = Lamina("VetaOro", "brillo", "FFC040", 1.1f);
             mSombra = Lamina("MarcaCaida", "mancha", "000000", 1);
-            mSombra.color = new Color(0, 0, 0, .62f); mSombra.SetFloat("_Tapa", 1); mSombra.SetFloat("_Destino", (float)BlendMode.OneMinusSrcAlpha); mSombra.renderQueue = 2995;
+            mSombra.color = new Color(0, 0, 0, .72f); mSombra.SetFloat("_Tapa", 1); mSombra.SetFloat("_Destino", (float)BlendMode.OneMinusSrcAlpha); mSombra.renderQueue = 2995;
             Bosque.matAgua = Cargar("Agua", "IntrepidBall/Agua"); Bosque.matAgua.SetTexture("_BaseMap", Tex("reflejos"));
         }
 

@@ -15,6 +15,11 @@ namespace IntrepidBall
         [Tooltip("Botones del panel final y de la introducción")] public RectTransform seguir, repetir, verIntro, saltar, irMapa;
         [Tooltip("Tapa la pantalla al cambiar de escena")] public Image telon;
 
+        MenuColeccion coleccion;
+        /// Está abierto el menú de bolas y estelas.
+        public bool Coleccion => coleccion != null && coleccion.Abierto;
+        public void CerrarColeccion() => coleccion.Cerrar();
+
         float avisoHasta;
         int centesimas = -1;
 
@@ -27,6 +32,7 @@ namespace IntrepidBall
             saltar.gameObject.SetActive(Juego.Instancia.introduccion != null);
             irMapa.gameObject.SetActive(!intro);
             tiempo.enabled = estado.enabled = !intro;
+            if (Juego.Instancia.introduccion == null) coleccion = MenuColeccion.Crear(this);
             telon.enabled = true;
             telon.color = Color.black;
             Fundir(0f, despertar);
@@ -51,6 +57,7 @@ namespace IntrepidBall
         {
             Juego j = Juego.Instancia;
             if (j.mapa != null && j.mapa.Preguntando) return j.mapa.Tocar(pos); // la ventana manda
+            if (coleccion != null && !(j.mapa != null && j.mapa.Ocupado && !coleccion.Abierto) && coleccion.Pulsar(pos)) return true;
             if (TocaSonido(pos)) return true;
             if (Toca(irMapa, pos)) { j.Ir(Progreso.EscenaMapa); return true; }
             if (j.mapa != null) return !Toca(centrar, pos) && j.mapa.Tocar(pos);

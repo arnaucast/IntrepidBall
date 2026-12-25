@@ -13,6 +13,7 @@ Shader "IntrepidBall/Bosque"
         [Toggle(_DISOLVER)] _UsaDisolver("Se puede disolver", Float) = 0
         _Disolver("Disuelto", Range(0,1)) = 0
         _Vida("Vida: 0 = enfermo y sin color", Range(0,1)) = 1
+        _Firme("Se ve entero: ni niebla ni oscuridad", Range(0,1)) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Caras ocultas", Float) = 2
     }
     SubShader
@@ -31,7 +32,7 @@ Shader "IntrepidBall/Bosque"
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 half4 _BaseColor, _EmissionColor;
-                half _Mundo, _Sombra, _Viento, _Reflejo, _Disolver, _UsaDisolver, _Cull, _Vida;
+                half _Mundo, _Sombra, _Viento, _Reflejo, _Disolver, _UsaDisolver, _Cull, _Vida, _Firme;
             CBUFFER_END
 
             struct Entrada { float4 p : POSITION; float3 n : NORMAL; half4 c : COLOR; float2 uv : TEXCOORD0; };
@@ -77,7 +78,7 @@ Shader "IntrepidBall/Bosque"
                 half3 c = base * luz; // la textura del suelo es gris: un solo canal
                 half3 h = normalize(_IBSolDir.xyz + normalize(_WorldSpaceCameraPos - i.mundo));
                 c += _IBSol.rgb * pow(saturate(dot(n, h)), 60) * _Reflejo * sombra;
-                c = Atmosfera(c, i.mundo, i.pantalla.xy / i.pantalla.w) + _EmissionColor.rgb;
+                c = lerp(Atmosfera(c, i.mundo, i.pantalla.xy / i.pantalla.w), c, _Firme) + _EmissionColor.rgb;
                 return half4(Tono(c), 1);
             }
             ENDHLSL

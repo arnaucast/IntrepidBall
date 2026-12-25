@@ -62,6 +62,7 @@ namespace IntrepidBall
             Instancia = this;
             Enemigos = FindObjectsByType<Enemigo>(FindObjectsInactive.Include);
             reaparicion = bola.transform.position;
+            if (introduccion == null) bola.gameObject.AddComponent<Traje>();
         }
 
         void Start()
@@ -76,7 +77,7 @@ namespace IntrepidBall
             if (Dispositivo.Girado != girado)
             {
                 girado = !girado;
-                Time.timeScale = girado ? 0f : 1f;
+                Time.timeScale = girado || marcador.Coleccion ? 0f : 1f;
             }
             if (Terminado || Muriendo || EnEscena) return;
             if (!Empezado && bola.Direccion.sqrMagnitude > 0.01f) Empezado = true;

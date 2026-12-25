@@ -178,14 +178,51 @@ namespace IntrepidBall.Editor
             CiervoGuion g = Guion(PapelCiervo.Abre, c, 137, 6, new Vector3(5.8f, -.6f, 151.4f), new Vector3(5.8f, -.6f, 154), new Vector3(9, -3, 161), new Vector3(13, -7, 167));
             g.estorbo = ArbolQueCae(6.1f, 153.6f, Vector3.left, 0);
 
-            Saltador(-.2f, .2f, 140.4f, 3.8f); SetaGrande(-.6f, 149.4f, 5);
-            Luz(-.7f, 153, 3.6f);
+            LaBandada();
             Tocon(-1, 0, 158, 2.4f); Control(-1, 0, 157.4f);
             Saltador(-.6f, 0, 159.5f, 3.6f); SetaGrande(1.2f, 167, 5);
             Luz(1, 170.4f, 3.4f);
             Tocon(.6f, 0, 174.4f, 2.2f); Control(.6f, 0, 173.8f);
             Saltador(.3f, 0, 175.7f, 3.6f); SetaGrande(-.6f, 181.4f, 4.5f);
-            Rafagas(0, 152, 22, 3.6f); Rafagas(0, 176, 22, 4.2f);
+            Rafagas(0, 168, 14, 3.6f); Rafagas(0, 182, 12, 4.2f);
+        }
+
+        /// Una rama sin saltos: las bandadas la cruzan de lado. Primero una; luego otra desde el lado contrario; al final, las dos seguidas.
+        static void LaBandada()
+        {
+            const float Y = 0; float[] p = { 0, Y, 139.6f, .2f, Y, 142, 1.3f, Y, 145, -.9f, Y, 149, .8f, Y, 153, -1, Y, 157 };
+            RamaGrande(1.5f, p);
+            var nudos = new[] { new Vector3(1.75f, Y, 145.4f), new Vector3(-1.3f, Y, 149.4f), new Vector3(1.25f, Y, 153) };
+            foreach (Vector3 n in nudos) Nudo(n);
+            Pajaros(143.1f, 1, 3.4f, 0, 3, Y, nudos); Pajaros(147.4f, -1, 3.4f, 1.7f, 4, Y, nudos);
+            Pajaros(150.9f, 1, 3.4f, .4f, 3, Y, nudos); Pajaros(155, -1, 3.4f, 1.3f, 4, Y, nudos);
+            Luz(-.9f, 147.4f, Y); Luz(.1f, 150.9f, Y); Luz(-.4f, 155, Y);
+            var r = Vacio("Reto de las plumas", new Vector3(0, Y, 148)).AddComponent<RetoPlumas>(); r.desde = 141; r.hasta = 157;
+        }
+
+        /// Un nudo gordo de la rama: choca, y pegado a él los pájaros no te alcanzan.
+        static void Nudo(Vector3 p)
+        {
+            var m = new Malla(); m.Esfera(new Vector3(0, .15f, 0), new Vector3(.72f, .85f, .72f), Lin("8A5A34"), 14, 8, d => 1 + .12f * Mathf.Sin(d.x * 9 + d.z * 7));
+            for (int i = 0; i < 3; i++) m.Tubo(Aro(.56f - i * .17f, .62f + i * .16f), .05f, .05f, 5, Lin(i % 2 == 0 ? "E0B070" : "5A3820"));
+            GameObject g = Bosque.Objeto("Nudo", grupo, m.Guardar("NudoRama"), mColor, p); var c = g.AddComponent<SphereCollider>(); c.radius = .75f; c.center = Vector3.up * .2f; g.AddComponent<Superficie>().suelo = Suelo.Madera; Mancha(g.transform, 2.2f, 2.2f, .06f);
+        }
+        static Vector3[] Aro(float r, float y) { var v = new Vector3[17]; for (int i = 0; i < 17; i++) { float a = i / 16f * 6.2832f; v[i] = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r); } return v; }
+
+        static void Pajaros(float z, float sentido, float cada, float desfase, int cuantos, float y, Vector3[] nudos)
+        {
+            GameObject g = Vacio("Bandada", new Vector3(0, y, z)); var b = g.AddComponent<Bandada>(); b.sentido = sentido; b.cada = cada; b.desfase = desfase; b.refugios = nudos; b.suelo = y;
+            Color azul = Lin("A9D4FF"); var m = new Malla(); PintaPajaro(m, azul); Mesh cuerpo = m.Guardar("PajaroBandada"); m = new Malla(); PintaAla(m, Lin("F4FAFF")); Mesh ala = m.Guardar("AlaBandada");
+            b.pajaros = new Transform[cuantos]; b.alasDerechas = new Transform[cuantos]; b.alasIzquierdas = new Transform[cuantos]; b.sombras = new Transform[cuantos];
+            for (int i = 0; i < cuantos; i++)
+            {
+                // En punta de flecha.
+                int k = (i + 1) / 2; Transform t = Vacio("Pájaro", Vector3.zero).transform; t.SetParent(g.transform, false); t.localPosition = new Vector3(-k * 1.35f, 0, (i % 2 * 2 - 1) * k * .85f); t.rotation = Quaternion.Euler(0, 90 * sentido, 0); t.localScale = Vector3.one * 1.65f; b.pajaros[i] = t;
+                Bosque.Objeto("Cuerpo", t, cuerpo, mColor); b.alasDerechas[i] = Bosque.Objeto("Ala derecha", t, ala, mColor, new Vector3(.08f, .3f, .05f)).transform; b.alasIzquierdas[i] = Bosque.Objeto("Ala izquierda", t, ala, mColor, new Vector3(-.08f, .3f, .05f)).transform; b.alasIzquierdas[i].localScale = new Vector3(-1, 1, 1);
+                Mancha(g.transform, 1.9f, 1.5f); b.sombras[i] = g.transform.GetChild(g.transform.childCount - 1);
+            }
+            // El aviso: hojas que entran por el lado del que vienen.
+            ParticleSystem h = HojasDeViento(new Vector3(-sentido * 3, y + 1.4f, z), 1.6f, Vector3.right * sentido, 1.2f)[0]; GameObject sobra = h.transform.parent.gameObject; h.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); var mm = h.main; mm.loop = false; mm.prewarm = false; mm.duration = .7f; mm.playOnAwake = false; var em = h.emission; em.enabled = true; em.rateOverTime = 26; h.transform.SetParent(g.transform, true); Object.DestroyImmediate(sobra); b.hojas = h;
         }
 
         /// Un trozo de cielo en el que el viento sopla a un lado y luego al otro.
@@ -220,26 +257,34 @@ namespace IntrepidBall.Editor
                 for (int j = 1; j <= 5; j++) { float t = j / 5f; l.Add((1 - t) * (1 - t) * a + 2 * t * (1 - t) * Q(i) + t * t * b); }
             }
             { Vector2 antes = l[l.Count - 1]; int k = Mathf.CeilToInt((Q(n - 1) - antes).magnitude / .5f); for (int j = 1; j <= k; j++) l.Add(Vector2.Lerp(antes, Q(n - 1), j / (float)k)); }
+            Vector3 P(int i) => new Vector3(l[i].x, Mathf.Lerp(y0, y1, (l[i].y - l[0].y) / (l[l.Count - 1].y - l[0].y)), l[i].y);
+            // Dentro del tronco está oscuro, pero el camino se ve entero: es donde tienes que mirar.
+            Material mSenda = Mat("Senda", "FFFFFF"); mSenda.SetFloat("_Sombra", 0); mSenda.SetFloat("_Firme", .8f);
             Mesh Hacer(bool fina, string archivo)
             {
                 var m = new Malla(); const int Lados = 16;
                 for (int i = 0; i < l.Count; i++)
                 {
                     Vector2 d = (l[Mathf.Min(i + 1, l.Count - 1)] - l[Mathf.Max(0, i - 1)]).normalized; var lado = new Vector3(d.y, 0, -d.x);
-                    var c = new Vector3(l[i].x, Mathf.Lerp(y0, y1, (l[i].y - l[0].y) / (l[l.Count - 1].y - l[0].y)), l[i].y);
+                    Vector3 c = P(i);
                     for (int j = 0; j <= Lados; j++)
                     {
-                        float a = j % Lados * 6.2832f / Lados, ca = Mathf.Cos(a), sa = Mathf.Sin(a), alto = sa > 0 ? sa * .1f - .1f : sa * .55f - .1f, bulto = fina && sa < 0 ? 1 + .2f * (Fb(j, i * .4f) - .5f) : 1;
-                        float veta = Fb(ca * 4 + 20, i * .22f), canto = Ss(.72f, .95f, Mathf.Abs(ca));
-                        Color k = Por(Color.Lerp(Color.Lerp(Lin("C08A50"), Lin("EBC088"), Ss(.3f, .7f, veta)), Lin("F6E2B0"), canto * .7f), sa >= -.01f ? 1.05f : .4f);
+                        float a = j % Lados * 6.2832f / Lados, ca = Mathf.Cos(a), sa = Mathf.Sin(a), alto = sa > 0 ? sa * .1f - .1f : sa * .9f - .1f, bulto = fina && sa < 0 ? 1 + .2f * (Fb(j, i * .4f) - .5f) : 1;
+                        float veta = Fb(ca * 4 + 20, i * .22f), canto = Ss(.8f, .9f, Mathf.Abs(ca));
+                        // Madera clara de lado a lado y un filo aún más claro: se ve maciza y dónde acaba.
+                        Color k = Por(Color.Lerp(Color.Lerp(Lin("9A6234"), Lin("D9A264"), Ss(.3f, .7f, veta)), Lin("FFF3D0"), canto), sa >= -.01f ? .95f : .4f + .25f * sa);
                         m.V(c + lado * (ca * medio * bulto) + Vector3.up * alto, (lado * ca * (sa > 0 ? .3f : 1) + Vector3.up * (sa > -.01f ? 1 : sa)).normalized, k);
                     }
                 }
                 for (int i = 0; i < l.Count - 1; i++) for (int j = 0; j < Lados; j++) { int k = i * (Lados + 1) + j; Vector3 f = m.n[k] + m.n[k + 1]; m.Tri(k, k + 1, k + Lados + 2, f); m.Tri(k, k + Lados + 2, k + Lados + 1, f); }
                 return m.Guardar(archivo);
             }
-            GameObject g = Bosque.Objeto("Senda", grupo, Hacer(true, nombre), mColor);
+            GameObject g = Bosque.Objeto("Senda", grupo, Hacer(true, nombre), mSenda);
             g.AddComponent<MeshCollider>().sharedMesh = Hacer(false, "Choque" + nombre); g.AddComponent<Superficie>().suelo = Suelo.Madera;
+            var b2 = g.AddComponent<BordeSenda>(); b2.medio = medio; b2.puntos = new Vector3[l.Count]; for (int i = 0; i < l.Count; i++) b2.puntos[i] = P(i);
+            // Sombra ancha sobre la zarza: separa el camino del fondo.
+            var so = new Malla(); for (int i = 0; i < l.Count - 1; i++) { Vector3 A = P(i), B0 = P(i + 1), la = Vector3.Cross(Vector3.up, B0 - A).normalized * (medio * 1.9f), ba = Vector3.down * 1.5f + Vector3.back * .5f; int k = so.V(A - la + ba, Vector3.up, Color.white, new Vector2(0, .5f)); so.V(A + la + ba, Vector3.up, Color.white, new Vector2(1, .5f)); so.V(B0 + la + ba, Vector3.up, Color.white, new Vector2(1, .5f)); so.V(B0 - la + ba, Vector3.up, Color.white, new Vector2(0, .5f)); so.Tri(k, k + 1, k + 2, Vector3.up); so.Tri(k, k + 2, k + 3, Vector3.up); }
+            Bosque.Objeto("Sombra de la senda", grupo, so.Guardar("Sombra" + nombre), mSombra);
         }
 
         /// Rama joven sujeta por un extremo. Se dobla al pisar la punta y te lanza.

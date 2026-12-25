@@ -11,6 +11,17 @@ namespace IntrepidBall
 
         void Update() => visual.Rotate(0f, 120f * Time.deltaTime, 0f, Space.World);
 
+        void Start()
+        {
+            // La bola escondida se ve tal cual es.
+            int n = IntrepidBall.Coleccion.DelNivel(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+            if (tipo != TipoColeccionable.SkinSecreta || n <= 0) return;
+            foreach (Renderer r in visual.GetComponentsInChildren<Renderer>()) if (r.sharedMaterial.shader.name.EndsWith("Bosque")) r.enabled = false;
+            Transform f = IntrepidBall.Coleccion.Modelo(n, transform);
+            f.SetParent(visual, true);
+            f.localRotation = Quaternion.identity;
+        }
+
         void Volver() => gameObject.SetActive(true);
 
         void OnTriggerStay(Collider otro)
@@ -40,7 +51,9 @@ namespace IntrepidBall
                 case TipoColeccionable.SkinSecreta:
                     j.SkinNueva |= !Guardado.Tiene("skin." + j.idNivel);
                     Guardado.Conseguir("skin." + j.idNivel);
-                    j.marcador.Avisar("Has encontrado una skin secreta", 4f);
+                    int n = IntrepidBall.Coleccion.DelNivel(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+                    IntrepidBall.Coleccion.Poner(false, n);
+                    j.marcador.Avisar($"Bola nueva: {IntrepidBall.Coleccion.Nombre(false, n)}", 4f);
                     Sonido.Tocar(Efecto.Secreto, 0.9f);
                     break;
             }

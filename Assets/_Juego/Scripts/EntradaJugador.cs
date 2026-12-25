@@ -21,18 +21,24 @@ namespace IntrepidBall
         [Tooltip("Segundos con dos dedos en la pantalla para fijar la postura")]
         public float segundosCalibrar = 0.5f;
 
+        [Tooltip("Tumbado, cuánto se multiplica lo que inclinas a los lados: con los brazos en alto cuesta mucho más")]
+        public float ayudaLados = 2.2f;
+
         [Header("Arrastrar el dedo")]
         [Tooltip("Recorrido del dedo para ir a tope, como parte del ancho de la pantalla")]
         public float recorridoDedo = 0.16f;
 
         // Se conserva al repetir el nivel: no hay que calibrar en cada intento.
         static float giro0, cabeceo0; // cómo tenías el móvil al centrar, en radianes
+        static Quaternion postura0 = Quaternion.identity;
+        // Tumbado: con qué gesto vas a los lados (volcar el móvil o girarlo como un volante) y si hace falta menos inclinación.
+        static bool volante, tumbado;
         static float signoX = 1f, signoY = 1f;
         static bool calibrado, explicado;
 
         Bola bola;
         Vector3 suma, filtrada;
-        float conDos, gestoDesde, toque1;
+        float conDos, gestoDesde, toque1, girado;
         int muestras, gesto;
         bool pausa;
 
@@ -54,8 +60,19 @@ namespace IntrepidBall
         void Update()
         {
             if (Dispositivo.Girado) return; // el juego está en pausa
+            if (Juego.Instancia.marcador.Coleccion) { Elegir(); return; }
             if (Dispositivo.Movil) Movil();
             else Pc();
+        }
+
+        /// Con el menú de bolas abierto solo cuentan los toques.
+        void Elegir()
+        {
+            Marcador m = Juego.Instancia.marcador;
+            dedo = -1;
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) { m.CerrarColeccion(); return; }
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) { m.Pulsar(Mouse.current.position.ReadValue()); return; }
+            if (Dispositivo.Movil && Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame) m.Pulsar(Touchscreen.current.primaryTouch.position.ReadValue());
         }
 
         void Aplicar(Vector2 direccion, bool saltar, bool mantener)
@@ -134,7 +151,7 @@ namespace IntrepidBall
                         Marcador m = Juego.Instancia.marcador;
                         bool espera = !inclinar && Juego.Instancia.mapa != null && !Juego.Instancia.mapa.EsBoton(pos) && !m.TocaSonido(pos);
                         if (!espera && m.Pulsar(pos)) return;
-                        if (m.TocaCentrar(pos)) { PlayerPrefs.DeleteKey("tumbado"); calibrado = false; return; } // vuelve a enseñarlo todo
+                        if (m.TocaCentrar(pos)) { PlayerPrefs.DeleteKey("tumbado2"); calibrado = false; return; } // vuelve a enseñarlo todo
                         if (inclinar || dedo >= 0 || Juego.Instancia.Terminado) saltar = conDos <= 0f; // con el dedo, el segundo salta
                         else
                         {
@@ -171,6 +188,13 @@ namespace IntrepidBall
         static float Giro(Vector3 g) => Mathf.Asin(Mathf.Clamp(g.x, -1f, 1f));
         static float Cabeceo(Vector3 g) => Mathf.Atan2(g.y, -g.z);
 
+        /// Cuánto has girado el móvil como un volante desde que centraste, en radianes. Hacia la derecha, positivo.
+        static float Volante()
+        {
+            Quaternion d = Quaternion.Inverse(postura0) * Dispositivo.Postura;
+            return -Mathf.DeltaAngle(0f, 2f * Mathf.Atan2(d.z, d.w) * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+        }
+
         static Vector2 Apartado(Vector3 g)
         {
             g.Normalize();
@@ -183,7 +207,10 @@ namespace IntrepidBall
         Vector2 Inclinacion()
         {
             filtrada = Vector3.Lerp(filtrada, Dispositivo.Gravedad, 1f - Mathf.Exp(-respuesta * Time.unscaledDeltaTime));
-            Vector2 plano = Vector2.Scale(Apartado(filtrada), new Vector2(signoX, signoY));
+            Vector2 a = Apartado(filtrada);
+            if (volante) a.x = girado = Mathf.Lerp(girado, Mathf.Sin(Mathf.Clamp(Volante(), -1.5f, 1.5f)), 1f - Mathf.Exp(-respuesta * Time.unscaledDeltaTime));
+            Vector2 plano = Vector2.Scale(a, new Vector2(signoX, signoY));
+            if (tumbado) plano.x *= ayudaLados;
             float fuerza = Mathf.Clamp01((plano.magnitude - zonaMuerta) / (inclinacionMaxima - zonaMuerta));
             return plano.normalized * Mathf.Pow(fuerza, curva);
         }
@@ -256,15 +283,20 @@ namespace IntrepidBall
             filtrada = g;
             giro0 = Giro(g);
             cabeceo0 = Cabeceo(g);
+            postura0 = Dispositivo.Postura;
+            girado = 0f;
+            tumbado = volante = false;
             signoX = signoY = 1f;
             calibrado = true;
             if (g.z > 0.25f)
             {
                 // La pantalla mira hacia el suelo: estás tumbado. Cada uno inclina a su manera, así que la primera vez se pregunta.
-                int sabe = PlayerPrefs.GetInt("tumbado", 0);
+                tumbado = true;
+                int sabe = PlayerPrefs.GetInt("tumbado2", 0);
                 if (sabe == 0) { gesto = 1; gestoDesde = 0f; return; }
                 signoX = (sabe & 1) != 0 ? 1f : -1f;
                 signoY = (sabe & 2) != 0 ? 1f : -1f;
+                volante = (sabe & 8) != 0;
             }
             if (!avisa) return;
             Sonido.Tocar(Efecto.Runa, 0.6f, 1.3f);
@@ -276,17 +308,20 @@ namespace IntrepidBall
         {
             filtrada = Vector3.Lerp(filtrada, Dispositivo.Gravedad, 1f - Mathf.Exp(-respuesta * Time.unscaledDeltaTime));
             Vector2 a = Apartado(filtrada);
-            float este = gesto == 1 ? a.x : a.y, otro = gesto == 1 ? a.y : a.x;
-            bool vale = Mathf.Abs(este) > 0.16f && Mathf.Abs(este) > Mathf.Abs(otro) * 1.3f;
+            // A los lados unos vuelcan el móvil y otros lo giran como un volante: cuenta lo que más hayas movido.
+            float v = Mathf.Sin(Mathf.Clamp(Volante(), -1.5f, 1.5f));
+            bool gira = gesto == 1 && Mathf.Abs(v) > Mathf.Abs(a.x) * 1.2f;
+            float este = gesto == 1 ? (gira ? v : a.x) : a.y, otro = gesto == 1 ? a.y : a.x;
+            bool vale = Mathf.Abs(este) > (gesto == 1 ? 0.12f : 0.16f) && Mathf.Abs(este) > Mathf.Abs(otro) * 1.2f;
             gestoDesde = vale ? gestoDesde + Time.unscaledDeltaTime : 0f;
-            panel.Mostrar("Estás tumbado", gesto == 1 ? "Inclina el móvil como lo harías\npara que la bola vaya a la derecha." : "Ahora, para que vaya hacia arriba.", gesto, Mathf.Clamp01(gestoDesde / 0.35f));
+            panel.Mostrar("Estás tumbado", gesto == 1 ? "Inclina o gira el móvil, como te salga,\npara que la bola vaya a la derecha." : "Ahora, para que vaya hacia arriba.", gesto, Mathf.Clamp01(gestoDesde / 0.35f));
             if (gestoDesde < 0.35f) return;
             gestoDesde = 0f;
             Sonido.Tocar(Efecto.Luz, 0.6f, gesto == 1 ? 1f : 1.3f);
-            if (gesto == 1) { signoX = Mathf.Sign(este); gesto = 2; return; }
+            if (gesto == 1) { signoX = Mathf.Sign(este); volante = gira; gesto = 2; return; }
             signoY = Mathf.Sign(este);
             gesto = 0;
-            PlayerPrefs.SetInt("tumbado", 4 | (signoX > 0f ? 1 : 0) | (signoY > 0f ? 2 : 0));
+            PlayerPrefs.SetInt("tumbado2", 4 | (volante ? 8 : 0) | (signoX > 0f ? 1 : 0) | (signoY > 0f ? 2 : 0));
         }
 
         void Start()
