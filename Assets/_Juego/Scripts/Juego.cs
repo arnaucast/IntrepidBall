@@ -127,6 +127,15 @@ namespace IntrepidBall
             Reaparecer(Vector3.down * 1.6f); // se hunde despacio
         }
 
+        /// Un foso de pinchos: nada de rebotar dentro, vuelves enseguida.
+        public void AlFoso()
+        {
+            if (Terminado || Muriendo || EnEscena) return;
+            Fallos++;
+            Sonido.Tocar(Efecto.Espino, 0.9f);
+            Reaparecer(Vector3.down * 1.2f);
+        }
+
         void Reaparecer(Vector3 deriva) => StartCoroutine(Renacer(deriva));
 
         /// Menos de un segundo, sin textos y sin cortar la música.
@@ -138,6 +147,9 @@ namespace IntrepidBall
             Escudo = true;
             invulnerableHasta = Time.time + segundosInvulnerable;
             bola.Colocar(reaparicion);
+            bool queda = false;
+            foreach (Enemigo e in Enemigos) queda |= e.tipo == TipoEnemigo.Espino && e.Vivo;
+            if (queda) foreach (Enemigo e in Enemigos) if (e.tipo == TipoEnemigo.Espino) e.Empezar();
             Sonido.Tocar(Efecto.Runa, 0.3f, 0.8f);
             Muriendo = false;
         }
@@ -195,25 +207,28 @@ namespace IntrepidBall
             }
             bola.transform.position = al;
             esfera.Encender(false, altarFinal);
-            yield return new WaitForSeconds(0.9f);
+            yield return new WaitForSeconds(crecer != null ? 0.6f : 0.9f);
             Sonido.Tocar(Efecto.Meta, 0.9f);
             foreach (Trampa t in FindObjectsByType<Trampa>()) t.Retirar();
             Veta[] vetas = FindObjectsByType<Veta>();
+            if (crecer != null)
+            {
+                // Directo: el tocón te sube mientras el ciervo se despide abajo. La cámara no se va a ninguna parte.
+                if (ciervoFinal != null) StartCoroutine(ciervoFinal.Despedida());
+                foreach (Veta v in vetas) if (v.transform.position.z > altarFinal.position.z - 30f) v.Encender(1.9f);
+                yield return new WaitForSeconds(ciervoFinal != null ? 1.5f : 0f);
+                yield return crecer.Subir(bola.transform, esfera.Activa ? esfera.luz : altarFinal);
+                Time.timeScale = 1f;
+                finEn = Time.time;
+                marcador.MostrarFinal(estrellas, previas, anterior, nuevo);
+                yield break;
+            }
             if (ciervoFinal != null) yield return ciervoFinal.Despedida();
             camara.Volver(bola.transform.position, segundosVuelta, despiertaHasta);
             for (float t = 0f; t < segundosVuelta; t += Time.deltaTime)
             {
                 foreach (Veta v in vetas) if (v.transform.position.z > camara.Foco.z - 9f) v.Encender(1.9f);
                 yield return null;
-            }
-            if (crecer != null)
-            {
-                marcador.Fundir(1f, 0.2f);
-                yield return new WaitForSeconds(0.25f);
-                camara.Regresar(bola.transform.position);
-                crecer.Preparar();
-                marcador.Fundir(0f, 0.25f);
-                yield return crecer.Subir(bola.transform, esfera.Activa ? esfera.luz : altarFinal);
             }
             Time.timeScale = 1f;
             finEn = Time.time;
@@ -231,8 +246,12 @@ namespace IntrepidBall
         {
             if (saliendo) return;
             saliendo = true;
+            Repite = escena == SceneManager.GetActiveScene().name;
             StartCoroutine(Salir(escena, segundos));
         }
+
+        /// Se ha vuelto a cargar el mismo nivel: las entradas animadas sobran.
+        public static bool Repite { get; private set; }
 
         bool saliendo;
         IEnumerator Salir(string escena, float segundos)

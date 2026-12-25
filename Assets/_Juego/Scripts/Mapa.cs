@@ -14,6 +14,7 @@ namespace IntrepidBall
         [Header("Pantalla")]
         public Text contador;
         public RectTransform ficha, jugar, verTodo;
+        [Tooltip("Borrar los datos: el botón, la ventana que lo confirma y sus respuestas")] public RectTransform borrar, ventana, siBorrar, noBorrar;
         public Text titulo, detalle, rotuloJugar, textoGema;
         public Image[] estrellas;
         public Image gema;
@@ -22,7 +23,9 @@ namespace IntrepidBall
 
         const int Puerta = Progreso.Paradas;
         /// La bola va sola o hay una animación: no obedece al jugador.
-        public bool Ocupado => viaje != null || novedades;
+        public bool Ocupado => viaje != null || novedades || Preguntando;
+        /// Está abierta la ventana de borrar los datos.
+        public bool Preguntando { get; private set; }
         /// Parada en la que está la bola. -1 = ninguna.
         public int Aqui { get; private set; } = -1;
 
@@ -182,6 +185,7 @@ namespace IntrepidBall
         public Vector2? Mandar(Vector2 pedido)
         {
             if (novedades) return null;
+            if (Preguntando) return Vector2.zero;
             if (reposoEn > 0f) { reposoEn -= Time.deltaTime; reposo = pedido; }
             bool gesto = (pedido - reposo).magnitude > (viaje != null ? 0.6f : 0.35f) && reposoEn <= 0f;
             if (viaje != null)
@@ -202,7 +206,7 @@ namespace IntrepidBall
         }
 
         /// Los botones responden al apoyar el dedo; las paradas, al levantarlo, para poder arrastrar encima.
-        public bool EsBoton(Vector2 pos) => Dentro(verTodo, pos) || fichaA > 0.5f && Dentro(ficha, pos);
+        public bool EsBoton(Vector2 pos) => Preguntando || Dentro(verTodo, pos) || Dentro(borrar, pos) || fichaA > 0.5f && Dentro(ficha, pos);
 
         // ---------- Tocar ----------
 
@@ -212,6 +216,13 @@ namespace IntrepidBall
         public bool Tocar(Vector2 pos)
         {
             if (novedades) { prisa = true; return true; }
+            if (Preguntando)
+            {
+                if (Dentro(siBorrar, pos)) Borrar();
+                else if (Dentro(noBorrar, pos)) Preguntar(false);
+                return true;
+            }
+            if (Dentro(borrar, pos)) { Preguntar(true); return true; }
             if (Dentro(verTodo, pos)) { VerEntero(!entero); return true; }
             if (fichaA > 0.5f && Dentro(jugar, pos)) { Jugar(); return true; }
             if (fichaA > 0.5f && Dentro(ficha, pos)) return true;
@@ -247,6 +258,23 @@ namespace IntrepidBall
             if (mejor == Aqui && viaje == null) Jugar();
             else Viajar(mejor);
             return true;
+        }
+
+        public void Preguntar(bool si)
+        {
+            if (si && viaje != null) { StopCoroutine(viaje); viaje = null; }
+            Preguntando = si;
+            ventana.gameObject.SetActive(si);
+            Posar(0.3f);
+        }
+
+        /// Todo como el primer día: se vuelve a la introducción.
+        void Borrar()
+        {
+            Preguntar(false);
+            Guardado.BorrarTodo();
+            EntradaJugador.Olvidar();
+            juego.Ir(Introduccion.Escena, 0.5f);
         }
 
         public void VerEntero(bool si)

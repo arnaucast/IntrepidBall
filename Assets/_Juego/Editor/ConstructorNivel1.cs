@@ -204,7 +204,6 @@ namespace IntrepidBall.Editor
         static void Escalones()
         {
             Grupo("2 Escalones: aprender a saltar");
-            Control(.3f, 0, 22.4f);
             Cartel(.3f, 0, 25, "Espacio o clic para saltar", 9, "Toca para saltar", 4, 3);
             Veta(0, .3f, 20.5f, .1f, 23, .5f, 24.6f, .2f, 26.4f); Veta(.7f, .2f, 27.6f, -.2f, 29.6f, .1f, 31.8f); Veta(1.4f, .1f, 33, .3f, 35, 0, 37.2f);
             Escalon(27, 0, .7f, -4.6f, 4.8f); Escalon(32.4f, .7f, 1.4f, -4.4f, 4.4f);
@@ -261,7 +260,6 @@ namespace IntrepidBall.Editor
         static void Ranas()
         {
             Grupo("4 Claro de las ranas");
-            Control(0, 0, 71.6f);
             // 1. Una rana dormida al pie de un escalón: al bajar caes encima casi sin querer y sales volando entre chispas.
             Escalon(75.5f, 0, .9f, -5.2f, 5.4f); Canto(78.5f, .9f, -5.2f, 5.4f);
             Veta(.9f, 0, 75.9f, .2f, 77, 0, 78.3f);
@@ -331,7 +329,6 @@ namespace IntrepidBall.Editor
             Bosque.Tapar(-2.4f, 121.8f, 1.5f, .4f);
             Veta(0, 0, 112.6f, .4f, 115.4f, 0, 118.4f, -.9f, 120.8f);
             Veta(0, -1.6f, 122.4f, -.9f, 124, -.6f, 125.8f, -.3f, 127.6f);
-            Control(-.3f, 0, 126.2f); // si mueres más adelante sales aquí, con la puerta ya abierta
             CrearPuerta("Compuerta de piedra", -.3f, 128.8f, 8.8f, 1.5f, cristal);
         }
 
@@ -404,33 +401,45 @@ namespace IntrepidBall.Editor
             Sitio(Lugar.Zarzal, centro, tam);
             Zona(TipoZona.Tension, centro, tam);
             Zona penumbra = Zona(TipoZona.Cueva, centro, tam); penumbra.oscuridad = .3f; penumbra.alcance = 11;
-            Control(.1f, 0, P(1.5f)); Control(-2, 0, P(13.6f)); Control(1.9f, 0, P(27.2f)); Control(-.2f, 0, P(37));
+            Control(.1f, 0, P(1.5f)); Control(1.9f, 0, P(27.2f));
 
             Pendulo(-.9f, P(5.8f), 2.9f, 8, 0, 1); Pendulo(-1.2f, P(10), 2.6f, 6, .5f, 1);
             Luz(-2, P(8)); Luz(-2, P(14.6f));
             foreach (float x in new[] { -2.2f, .5f, 3.2f }) Espinos(x, P(18), 0);
             foreach (float x in new[] { -1.4f, 1.3f, 4 }) Espinos(x, P(22), .5f);
             Luz(1.9f, P(26));
-            var duermen = new List<Trampa> { RaizQueGira(.1f, P(33.2f)) };
-            // El final se parte en dos: por la izquierda tranquilo, por la derecha tres chispas entre espinos.
-            duermen.Add(Espinos(3.5f, P(38.6f), 0)); duermen.Add(Pendulo(3.6f, P(42.4f), .95f, 4, 0, .62f)); duermen.Add(Espinos(3.4f, P(46.3f), .5f));
-            Luz(3.5f, P(40.9f)); Luz(3.7f, P(44)); Luz(3, P(48.2f));
-            Veta(0, -2.9f, P(38), -4, P(40), -4.1f, P(43), -3.2f, P(46));
+            RaizQueGira(.1f, P(33.2f));
+            // El final se parte en dos: por la izquierda se llega antes, pero el tercer capullo está a la derecha, entre espinos.
+            Espinos(3.4f, P(37.2f), 0); Pendulo(3.6f, P(40.2f), .95f, 4, 0, .62f); // detrás, un rincón tranquilo con el capullo
+            Luz(3.5f, P(39.6f)); Luz(3.3f, P(43)); Luz(-4, P(41));
             Veta(0, -2, P(12.6f), -1.8f, P(14.4f), -1.2f, P(16)); Veta(0, 1.6f, P(24.4f), 2.1f, P(26.4f), 1.8f, P(28.6f));
 
             Vector2 i = Trazado1.Isla;
             for (int k = -2; k <= 2; k++) Bosque.Frondosa(new Vector3(i.x + (k % 2) * .2f, .5f, i.y + k * 1.15f), 1.05f - .12f * Mathf.Abs(k), false);
 
-            // El corazón: un capullo enorme atado por raíces a las cuatro zarzas del final. Tu luz lo abre y las va cerrando.
-            Vector3 fp = new Vector3(3.1f, 0, P(29.4f));
+            // El corazón cierra la salida. Bebe de tres capullos: tu luz tiene que despertarlos todos, y cada uno está detrás de un peligro.
+            Vector3 fp = new Vector3(.2f, 0, P(46.8f));
             Reactivo flor = Despierta(TipoReactivo.Flor, "El corazón del zarzal", fp, 1.3f);
-            flor.espinos = duermen.ToArray();
-            flor.dormido = Flor("Cerrada", flor.transform, 74, 1.35f); flor.despierto = Flor("Abierta", flor.transform, 14, 1.9f);
+            flor.dormido = Flor("Cerrada", flor.transform, 74, 1.7f); flor.despierto = Flor("Abierta", flor.transform, 14, 2.3f);
             Bosque.Objeto("Resplandor", flor.dormido.transform, cuadro, mBrillo, Vector3.up * .5f).transform.localScale = Vector3.one * 4.2f;
-            Bosque.Objeto("Resplandor", flor.despierto.transform, cuadro, mBrillo, Vector3.up * .5f).transform.localScale = Vector3.one * 7.5f;
-            Bosque.Tapar(fp.x, fp.z, 2, .5f);
-            flor.hilos = new Transform[duermen.Count]; Vector3 desde = fp;
-            for (int k = 0; k < duermen.Count; k++) { Vector3 hasta = duermen[k].transform.position; hasta.y = 0; flor.hilos[k] = RaizDeLuz(flor.transform, desde, hasta, k); desde = hasta; }
+            Bosque.Objeto("Resplandor", flor.despierto.transform, cuadro, mBrillo, Vector3.up * .5f).transform.localScale = Vector3.one * 9;
+            Bosque.Tapar(fp.x, fp.z, 2.4f, .5f);
+            var sitios = new[] { new Vector3(3.1f, 0, P(29.4f)), new Vector3(-3.7f, 0, P(36.4f)), new Vector3(4.3f, 0, P(43.4f)) }; flor.llaves = new Reactivo[3];
+            for (int k = 0; k < 3; k++)
+            {
+                Reactivo c = Despierta(TipoReactivo.Capullo, "Capullo", sitios[k], .75f); flor.llaves[k] = c;
+                c.dormido = Flor("Cerrada", c.transform, 74, .85f); c.despierto = Flor("Abierta", c.transform, 14, 1.15f);
+                Bosque.Objeto("Resplandor", c.dormido.transform, cuadro, mAzulBrillo, Vector3.up * .4f).transform.localScale = Vector3.one * 3;
+                Bosque.Objeto("Resplandor", c.despierto.transform, cuadro, mBrillo, Vector3.up * .4f).transform.localScale = Vector3.one * 5;
+                Bosque.Tapar(sitios[k].x, sitios[k].z, 1.4f, .5f);
+                c.hilos = new[] { RaizDeLuz(c.transform, sitios[k], fp, k) };
+            }
+            // La maraña que cierra el paso, de orilla a orilla. Se retira para siempre.
+            GameObject muro = Vacio("Zarza que cierra", new Vector3(.2f, 0, P(47.8f))); Mesh mata = Marana("MaranaSalida", 13, 1.3f, 1, 21);
+            for (int k = 0; k < 14; k++) { Transform t = Bosque.Objeto("Tallos", muro.transform, mata, mColor, new Vector3(-4.6f + k % 7 * 1.55f + k / 7 * .7f, 0, (k / 7 - .5f) * 1.2f)).transform; t.localRotation = Quaternion.Euler(0, k * 67, 0); t.localScale = Vector3.one * (1.15f + .3f * Hs(k, 6)); }
+            var tope = muro.AddComponent<BoxCollider>(); tope.size = new Vector3(11, 5, 1.1f); tope.center = Vector3.up * 2;
+            Zona pincha = Zona(TipoZona.Peligro, muro.transform.position + new Vector3(0, .8f, -.35f), new Vector3(11, 3, 1.5f)); pincha.transform.SetParent(muro.transform);
+            flor.cierra = muro.transform;
         }
 
         /// Raíz oscura entre dos puntos, y encima la luz que la recorre (nace en "a": estirarla es hacerla correr).
@@ -457,27 +466,27 @@ namespace IntrepidBall.Editor
         {
             Grupo("11 Meta");
             float z = 200.2f + B;
-            Control(.2f, 0, 196.4f + B);
             Sitio(Lugar.Santuario, new Vector3(0, 2, 202.5f + B), new Vector3(15, 9, 18));
             Veta(0, .1f, 194 + B, -.2f, 196 + B, 0, 197.8f + B);
             // El mosaico es un tocón dormido: al terminar crece contigo encima y atraviesa las copas. Ahí mismo empieza el nivel 2.
             Transform meta = grupo; grupo = Vacio("Tocón que crece", new Vector3(0, .02f, z)).transform; Transform tronco = grupo;
             GameObject tocon = Tocon(0, 0, 0, 3.3f, false); Object.DestroyImmediate(tocon.GetComponent<MeshCollider>()); Object.DestroyImmediate(tocon.GetComponent<Superficie>()); tocon.transform.localScale = new Vector3(1, 2.9f, 1);
             GameObject dibujo = Mosaico(0, 0, .02f); dibujo.transform.SetParent(tronco, false); tocon.transform.SetParent(tronco, false); grupo = meta;
-            // Los árboles del claro: copas a varias alturas, siempre fuera del hueco por el que subís tú y la cámara.
+            // Los árboles del claro crecen con el tocón: copas a varias alturas, siempre fuera del hueco por el que subís tú y la cámara.
             for (int f = 0; f < 5; f++)
                 for (int i = 0; i < 10; i++)
                 {
                     float a = (i + f * .5f) * .628f, r = 5.6f + 1.6f * Hs(i, f + 20), px = Mathf.Cos(a) * r, pz = Mathf.Sin(a) * r * 1.15f;
                     if (pz < -3 && Mathf.Abs(px) < 3.4f) continue;
-                    Bosque.Frondosa(new Vector3(px, 3.5f + f * 3.2f + 1.6f * Hs(f, i), pz), 1.4f + .4f * Hs(i, f + 3), false, "hojas");
+                    var copa = new Vector3(px, 3.5f + f * 3.2f + 1.6f * Hs(f, i), pz); Bosque.Frondosa(copa, 1.4f + .4f * Hs(i, f + 3), false, Bosque.Brote(copa));
                 }
             for (float pz = -20; pz <= 24; pz += 2.5f)
                 for (float px = -11.2f; px <= 11.3f; px += 2.5f)
                 {
                     float qx = px + 1.3f * (Hs(px, pz) - .5f), qz = pz + 1.3f * (Hs(pz, px) - .5f);
                     if (qx * qx + qz * qz < 28 || qz < 0 && qz > -10 && Mathf.Abs(qx) < 3.6f) continue;
-                    Bosque.Frondosa(new Vector3(qx, 18.6f + 1.8f * Hs(qx, qz), qz), 1.9f + .4f * Hs(qz, qx), false, "hojas");
+                    var mata = new Vector3(Mathf.Round(qx / 5) * 5, 19, Mathf.Round(qz / 5) * 5); // de cuatro en cuatro: menos piezas que dibujar
+                    Bosque.Frondosa(new Vector3(qx, 18.6f + 1.8f * Hs(qx, qz), qz), 1.9f + .4f * Hs(qz, qx), false, Bosque.Brote(mata));
                 }
             tapaHojas.position = new Vector3(0, 0, z);
             var crece = tronco.gameObject.AddComponent<Crecer>(); crece.tronco = tronco; crece.hojas = tapaHojas; Object.FindAnyObjectByType<Juego>().crecer = crece;
@@ -935,11 +944,11 @@ namespace IntrepidBall.Editor
             }
             Bosque.Objeto("Losas", g.transform, m.Guardar($"Puerta_{z:0}"), mColor);
             Material ojo = llaves.Length == 1 ? mNaranja : mAzul;
-            for (int k = 0; k < llaves.Length; k++) Bosque.Objeto("Ojo", g.transform, mGota, ojo, new Vector3((k - (llaves.Length - 1) / 2f) * 1.5f, alto + .1f, 0)).transform.localScale = new Vector3(.5f, .5f, .5f);
+            var ojos = new Transform[llaves.Length]; for (int k = 0; k < llaves.Length; k++) (ojos[k] = Bosque.Objeto("Ojo", g.transform, mGota, ojo, new Vector3((k - (llaves.Length - 1) / 2f) * 1.5f, alto + .1f, 0)).transform).localScale = new Vector3(.5f, .5f, .5f);
             var b = g.AddComponent<BoxCollider>();
             b.size = new Vector3(ancho + 1, 5, 1.05f); b.center = Vector3.up * 2.2f;
-            var p = g.AddComponent<Puerta>();
-            p.llaves = llaves; p.hunde = alto + .35f;
+            var p = g.AddComponent<Puerta>(); p.ojos = ojos;
+            p.llaves = llaves; p.hunde = alto - .03f; // al bajar queda a ras del suelo: se pisa y se sigue viendo
             foreach (int l in new[] { -1, 1 }) Bosque.Monolito(x + l * (ancho / 2 + .1f), z - .2f, 1.35f);
             Bosque.Tapar(x - ancho / 4, z, 2.6f, .35f); Bosque.Tapar(x + ancho / 4, z, 2.6f, .35f);
         }
@@ -1380,6 +1389,7 @@ namespace IntrepidBall.Editor
             CrearPantallaFinal(m, g.transform);
             m.saltar = Boton(g.transform, "Saltar", 0, 80);
             m.irMapa = Boton(g.transform, "Mapa", 0, 80); m.irMapa.anchoredPosition = new Vector2(80, -122); m.irMapa.sizeDelta = new Vector2(136, 48); m.irMapa.GetComponentInChildren<Text>().fontSize = 20;
+            CrearPistaCalibrar(m, g.transform);
             m.telon = new GameObject("Telón").AddComponent<Image>();
             m.telon.transform.SetParent(g.transform, false);
             m.telon.color = new Color(0, 0, 0, 0); // al jugar empieza negro y se abre
@@ -1423,6 +1433,24 @@ namespace IntrepidBall.Editor
             Image tecla = Imagen(g.transform, "Tecla", SpritePanel, Color.white, medio, Vector2.zero, new Vector2(132, 46)); tecla.pixelsPerUnitMultiplier = 2.6f; p.tecla = tecla.rectTransform; Letra(tecla.transform, "Texto", medio, Vector2.zero, new Vector2(130, 44), 24, TextAnchor.MiddleCenter, Tinta, true).text = "Espacio";
             Image caja = Imagen(g.transform, "Caja", SpritePanel, new Color(.035f, .1f, .11f, .74f), medio, new Vector2(0, -172), new Vector2(400, 56)); caja.pixelsPerUnitMultiplier = 1.5f;
             p.texto = Letra(caja.transform, "Texto", medio, Vector2.zero, new Vector2(390, 50), 28, TextAnchor.MiddleCenter, Color.white, true);
+        }
+
+        /// Panel de centrar: dos dedos a la vez, y la flecha de los gestos de quien juega tumbado.
+        static void CrearPistaCalibrar(Marcador m, Transform lienzo)
+        {
+            Vector2 medio = new Vector2(.5f, .5f);
+            Image f = Imagen(lienzo, "Centrar el móvil", null, new Color(.02f, .07f, .08f, .86f), medio, Vector2.zero, Vector2.zero); f.rectTransform.anchorMin = Vector2.zero; f.rectTransform.anchorMax = Vector2.one;
+            var p = f.gameObject.AddComponent<PistaCalibrar>(); p.todo = f.gameObject.AddComponent<CanvasGroup>(); p.todo.blocksRaycasts = false; p.todo.alpha = 0; m.calibrar = p; Transform T = f.transform;
+            p.titulo = Letra(T, "Título", medio, new Vector2(0, 250), new Vector2(680, 70), 52, TextAnchor.MiddleCenter, Color.white, true);
+            p.texto = Letra(T, "Texto", medio, new Vector2(0, 162), new Vector2(690, 100), 29, TextAnchor.MiddleCenter, new Color(.84f, .92f, .9f));
+            Sprite anillo = AssetDatabase.LoadAssetAtPath<Sprite>($"{Carpeta}/Texturas/ui_anillo.png"), mano = AssetDatabase.LoadAssetAtPath<Sprite>($"{Carpeta}/Texturas/ui_mano.png"), flecha = Icono("flecha", 0, (x, y) => Mathf.Max(Mathf.Abs(x) * .78f + y * .62f - 22, -y - 18), 128);
+            Imagen(T, "Fondo", SpriteBola, new Color(.08f, .2f, .2f, 1), medio, new Vector2(0, -70), Vector2.one * 300);
+            Imagen(T, "Hueco", anillo, new Color(1, 1, 1, .22f), medio, new Vector2(0, -70), Vector2.one * 300);
+            p.aro = Imagen(T, "Aro", anillo, new Color(.6f, 1, .4f), medio, new Vector2(0, -70), Vector2.one * 300); p.aro.type = Image.Type.Filled; p.aro.fillMethod = Image.FillMethod.Radial360; p.aro.fillOrigin = 2; p.aro.fillAmount = 0;
+            p.dedos = new RectTransform[2]; for (int i = 0; i < 2; i++) p.dedos[i] = Imagen(T, "Dedo", mano, Color.white, medio, new Vector2(i * 110 - 55, -85), Vector2.one * 140).rectTransform;
+            var centro = new GameObject("Gesto", typeof(RectTransform)).GetComponent<RectTransform>(); centro.SetParent(T, false); centro.anchoredPosition = new Vector2(0, -70); centro.sizeDelta = Vector2.zero;
+            Image tel = Imagen(centro, "Móvil", SpritePanel, Color.white, medio, Vector2.zero, new Vector2(96, 172)); tel.pixelsPerUnitMultiplier = 2; p.movil = tel.rectTransform; Imagen(tel.transform, "Pantalla", null, new Color(.2f, .5f, .42f), medio, Vector2.zero, new Vector2(78, 136));
+            p.flecha = Imagen(centro, "Flecha", flecha, Oro, medio, Vector2.zero, Vector2.one * 110).rectTransform;
         }
 
         static void CrearPantallaFinal(Marcador m, Transform lienzo)

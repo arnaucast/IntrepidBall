@@ -3,17 +3,19 @@ using UnityEngine;
 
 namespace IntrepidBall
 {
-    public enum TipoReactivo { Cristal, Runa, Flor }
+    public enum TipoReactivo { Cristal, Runa, Flor, Capullo }
 
-    /// Lo que responde a la esfera de luz: el cristal se rompe, la runa se enciende, la flor se abre.
+    /// Lo que responde a la esfera de luz: el cristal se rompe, la runa se enciende, los capullos despiertan a la flor.
     public class Reactivo : MonoBehaviour
     {
         public TipoReactivo tipo;
         [Tooltip("Apagado y encendido")] public GameObject dormido, despierto;
-        [Tooltip("Flor: las zarzas que cierra, en orden, y la luz de la raíz que llega a cada una")] public Trampa[] espinos = new Trampa[0];
-        public Transform[] hilos = new Transform[0];
-        [Tooltip("Flor: segundos con todo cerrado antes de que la luz se retire")] public float segundos = 5f;
+        [Tooltip("Flor: capullos que tienen que despertar antes")] public Reactivo[] llaves = new Reactivo[0];
+        [Tooltip("Flor: la zarza que cierra el paso y se retira")] public Transform cierra;
+        [Tooltip("Capullo: la luz que corre por su raíz hasta la flor")] public Transform[] hilos = new Transform[0];
 
+        /// Capullo: su luz ya ha llegado a la flor.
+        public bool Llegado { get; private set; }
         public bool Hecho { get; private set; }
 
         void Awake()
@@ -31,14 +33,21 @@ namespace IntrepidBall
         void Update()
         {
             Juego j = Juego.Instancia;
-            if (tipo == TipoReactivo.Flor && !Hecho) dormido.transform.localScale = Vector3.one * (1f + 0.06f * Mathf.Sin(Time.time * 2.4f));
+            if (tipo >= TipoReactivo.Flor && !Hecho) dormido.transform.localScale = Vector3.one * (1f + 0.06f * Mathf.Sin(Time.time * 2.4f));
+            if (tipo == TipoReactivo.Flor && !Hecho)
+            {
+                foreach (Reactivo r in llaves) if (!r.Llegado) return;
+                Hecho = true;
+                Mostrar(true);
+                StartCoroutine(Florecer());
+            }
             // Al cruzar la fila de una runa la luz siempre la alcanza: nadie se queda encerrado por medio metro.
             if (tipo == TipoReactivo.Runa && !Hecho && j.esfera.Activa && Mathf.Abs(j.bola.transform.position.z - transform.position.z) < 0.7f) Tocar();
         }
 
         public void Tocar()
         {
-            if (Hecho) return;
+            if (Hecho || tipo == TipoReactivo.Flor) return; // la flor solo despierta desde sus raíces
             Hecho = true;
             Mostrar(true);
             if (tipo == TipoReactivo.Cristal)
@@ -47,41 +56,45 @@ namespace IntrepidBall
                 Destello.Crear(transform.position + Vector3.up * 0.4f, dormido.GetComponentInChildren<Renderer>().sharedMaterial);
                 return;
             }
-            Sonido.Tocar(Efecto.Runa, 0.7f, tipo == TipoReactivo.Flor ? 0.75f : 1f);
-            if (tipo == TipoReactivo.Flor) StartCoroutine(Florecer());
+            Sonido.Tocar(Efecto.Runa, 0.7f);
+            if (tipo == TipoReactivo.Capullo) StartCoroutine(Correr());
         }
 
-        /// La luz corre por la raíz y va cerrando zarzas, una a una. Al rato se retira por donde vino, persiguiéndote.
+        /// La luz sale del capullo y corre por su raíz hasta la flor. Se queda encendida: se ve cuántas faltan.
+        IEnumerator Correr()
+        {
+            StartCoroutine(Abrirse());
+            foreach (Transform h in hilos)
+            {
+                h.gameObject.SetActive(true);
+                for (float t = 0f; t < 1f; t += Time.deltaTime / 0.9f) { h.localScale = new Vector3(1f, 1f, Mathf.Max(0.01f, t)); yield return null; }
+                h.localScale = Vector3.one;
+            }
+            Sonido.Tocar(Efecto.Luz, 0.6f, 0.8f);
+            Llegado = true;
+        }
+
+        /// Con los tres despiertos el corazón se abre y la zarza que cerraba el paso se marchita para siempre.
         IEnumerator Florecer()
         {
             StartCoroutine(Abrirse());
-            int n = hilos.Length;
-            var pie = new Vector3[n];
-            for (int i = 0; i < n; i++)
+            Sonido.Tocar(Efecto.Runa, 0.9f, 0.75f);
+            Sonido.Tocar(Efecto.Derrumbe, 0.4f, 1.3f);
+            Juego.Instancia.camara.Temblar(0.35f);
+            foreach (Collider c in cierra.GetComponentsInChildren<Collider>()) c.enabled = false;
+            var pies = new Vector3[cierra.childCount];
+            for (int i = 0; i < pies.Length; i++) pies[i] = cierra.GetChild(i).localScale;
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.9f)
             {
-                pie[i] = hilos[i].localPosition;
-                hilos[i].gameObject.SetActive(true);
-                for (float t = 0f; t < 1f; t += Time.deltaTime / 0.32f) { hilos[i].localScale = new Vector3(1f, 1f, Mathf.Max(0.01f, t)); yield return null; }
-                hilos[i].localScale = Vector3.one;
-                espinos[i].Dormir(true);
-                Sonido.TocarEn(Efecto.Runa, espinos[i].transform.position, 0.6f, 1f + 0.12f * i);
-            }
-            yield return new WaitForSeconds(segundos);
-            for (int i = 0; i < n; i++)
-            {
-                Vector3 lejos = hilos[i].localRotation * Vector3.forward * hilos[i].GetComponent<MeshFilter>().sharedMesh.bounds.max.z;
-                for (float t = 0f; t < 1f; t += Time.deltaTime / 1.1f)
+                for (int i = 0; i < pies.Length; i++)
                 {
-                    hilos[i].localPosition = pie[i] + lejos * t;
-                    hilos[i].localScale = new Vector3(1f, 1f, Mathf.Max(0.01f, 1f - t));
-                    yield return null;
+                    // Del centro a las orillas.
+                    float lejos = Mathf.Abs(cierra.GetChild(i).localPosition.x) / 5f, k = Mathf.Clamp01(t * 1.8f - lejos * 0.8f);
+                    cierra.GetChild(i).localScale = pies[i] * (1f - k * k);
                 }
-                hilos[i].gameObject.SetActive(false);
-                hilos[i].localPosition = pie[i];
-                espinos[i].Dormir(false);
+                yield return null;
             }
-            Mostrar(false);
-            Hecho = false;
+            cierra.gameObject.SetActive(false);
         }
 
         IEnumerator Abrirse()

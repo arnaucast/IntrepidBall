@@ -9,6 +9,7 @@ namespace IntrepidBall
     {
         public Text tiempo, estado, aviso;
         public PantallaFinal panelFinal;
+        public PistaCalibrar calibrar;
         [Tooltip("Botones que solo salen en móvil")] public RectTransform centrar, reiniciar;
         public RectTransform sonido;
         [Tooltip("Botones del panel final y de la introducción")] public RectTransform seguir, repetir, verIntro, saltar, irMapa;
@@ -49,6 +50,7 @@ namespace IntrepidBall
         public bool Pulsar(Vector2 pos)
         {
             Juego j = Juego.Instancia;
+            if (j.mapa != null && j.mapa.Preguntando) return j.mapa.Tocar(pos); // la ventana manda
             if (TocaSonido(pos)) return true;
             if (Toca(irMapa, pos)) { j.Ir(Progreso.EscenaMapa); return true; }
             if (j.mapa != null) return !Toca(centrar, pos) && j.mapa.Tocar(pos);

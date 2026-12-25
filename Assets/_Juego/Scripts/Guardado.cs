@@ -36,6 +36,14 @@ namespace IntrepidBall
             set { PlayerPrefs.SetString("ultima", value); PlayerPrefs.Save(); }
         }
 
+        /// Como recién instalado: récords, estrellas, gemas, skins y lo ya explicado. El sonido se queda como lo tenías.
+        public static void BorrarTodo()
+        {
+            bool sonido = Sonido.Encendido;
+            PlayerPrefs.DeleteAll();
+            Sonido.Encendido = sonido;
+        }
+
         public static bool Tiene(string secreto) => PlayerPrefs.GetInt("secreto." + secreto, 0) == 1
             // La gema y la skin de las copas se conservan aunque el recorrido sea nuevo.
             || secreto.EndsWith("bosque2b") && PlayerPrefs.GetInt("secreto." + secreto.Replace("2b", "2a"), 0) == 1;

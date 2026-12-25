@@ -18,21 +18,23 @@ namespace IntrepidBall
         public float curva = 1.2f;
         [Tooltip("Cuánto se filtra el temblor de la mano. Más = responde antes")]
         public float respuesta = 25f;
-        [Tooltip("Segundos quieto para fijar la postura")]
-        public float segundosCalibrar = 0.6f;
+        [Tooltip("Segundos con dos dedos en la pantalla para fijar la postura")]
+        public float segundosCalibrar = 0.5f;
 
         [Header("Arrastrar el dedo")]
         [Tooltip("Recorrido del dedo para ir a tope, como parte del ancho de la pantalla")]
         public float recorridoDedo = 0.16f;
 
         // Se conserva al repetir el nivel: no hay que calibrar en cada intento.
-        static Quaternion postura = Quaternion.identity;
+        static float giro0, cabeceo0; // cómo tenías el móvil al centrar, en radianes
+        static float signoX = 1f, signoY = 1f;
         static bool calibrado, explicado;
 
         Bola bola;
         Vector3 suma, filtrada;
-        float tiempoQuieto;
-        int muestras;
+        float conDos, gestoDesde, toque1;
+        int muestras, gesto;
+        bool pausa;
 
         int dedo = -1;
         Vector2 dedoInicio;
@@ -45,6 +47,9 @@ namespace IntrepidBall
         {
             if (bola != null) bola.Direccion = Vector2.zero;
         }
+
+        /// Al borrar los datos se vuelve a explicar todo desde el principio.
+        public static void Olvidar() => calibrado = explicado = false;
 
         void Update()
         {
@@ -90,6 +95,7 @@ namespace IntrepidBall
                 if (t.mKey.wasPressedThisFrame) Juego.Instancia.marcador.CambiarSonido();
                 if (t.rKey.wasPressedThisFrame) { Juego.Instancia.Reiniciar(); return; }
                 if (t.escapeKey.wasPressedThisFrame && Juego.Instancia.introduccion != null) { Juego.Instancia.introduccion.Saltar(); return; }
+                if (t.escapeKey.wasPressedThisFrame && Juego.Instancia.mapa != null) Juego.Instancia.mapa.Preguntar(false);
                 if (t.escapeKey.wasPressedThisFrame && Juego.Instancia.mapa == null) { Juego.Instancia.Ir(Progreso.EscenaMapa); return; }
                 if (Juego.Instancia.mapa != null && (t.enterKey.wasPressedThisFrame || t.spaceKey.wasPressedThisFrame) && Juego.Instancia.mapa.Jugar()) return;
             }
@@ -112,6 +118,8 @@ namespace IntrepidBall
                 Juego.Instancia.marcador.Avisar("Arrastra el dedo para rodar. Toca para saltar", 5f);
             }
 
+            if (inclinar && Centrar()) return;
+
             bool saltar = false, mantener = false;
             Vector2 arrastre = Vector2.zero;
             if (Touchscreen.current != null)
@@ -126,8 +134,8 @@ namespace IntrepidBall
                         Marcador m = Juego.Instancia.marcador;
                         bool espera = !inclinar && Juego.Instancia.mapa != null && !Juego.Instancia.mapa.EsBoton(pos) && !m.TocaSonido(pos);
                         if (!espera && m.Pulsar(pos)) return;
-                        if (m.TocaCentrar(pos)) { calibrado = false; tiempoQuieto = 0f; continue; }
-                        if (inclinar || dedo >= 0 || Juego.Instancia.Terminado) saltar = true; // con el dedo, el segundo salta
+                        if (m.TocaCentrar(pos)) { PlayerPrefs.DeleteKey("tumbado"); calibrado = false; return; } // vuelve a enseñarlo todo
+                        if (inclinar || dedo >= 0 || Juego.Instancia.Terminado) saltar = conDos <= 0f; // con el dedo, el segundo salta
                         else
                         {
                             dedo = id;
@@ -158,41 +166,127 @@ namespace IntrepidBall
             Aplicar(inclinar ? Inclinacion() : arrastre, saltar, mantener);
         }
 
-        /// Mide cuánto te has apartado de la postura con la que sujetabas el móvil al calibrar.
+        /// Giro de lado y cabeceo del móvil. Por ángulos y no por la rotación más corta: así también vale
+        /// tumbado con la pantalla hacia el suelo, donde esa rotación se vuelve loca.
+        static float Giro(Vector3 g) => Mathf.Asin(Mathf.Clamp(g.x, -1f, 1f));
+        static float Cabeceo(Vector3 g) => Mathf.Atan2(g.y, -g.z);
+
+        static Vector2 Apartado(Vector3 g)
+        {
+            g.Normalize();
+            float cabeceo = Mathf.DeltaAngle(cabeceo0 * Mathf.Rad2Deg, Cabeceo(g) * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+            // Con el móvil casi de canto el cabeceo no se mide bien: cuenta menos.
+            return new Vector2(Mathf.Sin(Giro(g) - giro0), Mathf.Sin(Mathf.Clamp(cabeceo, -1.5f, 1.5f)) * new Vector2(g.y, g.z).magnitude);
+        }
+
+        /// Mide cuánto te has apartado de la postura con la que sujetabas el móvil al centrar.
         Vector2 Inclinacion()
         {
-            Vector3 g = Dispositivo.Gravedad;
-            if (!calibrado)
-            {
-                Calibrar(g);
-                return Vector2.zero;
-            }
-            filtrada = Vector3.Lerp(filtrada, g, 1f - Mathf.Exp(-respuesta * Time.unscaledDeltaTime));
-            Vector3 v = postura * filtrada;
-            var plano = new Vector2(v.x, v.y);
+            filtrada = Vector3.Lerp(filtrada, Dispositivo.Gravedad, 1f - Mathf.Exp(-respuesta * Time.unscaledDeltaTime));
+            Vector2 plano = Vector2.Scale(Apartado(filtrada), new Vector2(signoX, signoY));
             float fuerza = Mathf.Clamp01((plano.magnitude - zonaMuerta) / (inclinacionMaxima - zonaMuerta));
             return plano.normalized * Mathf.Pow(fuerza, curva);
         }
 
-        void Calibrar(Vector3 g)
+        /// Dos dedos a la vez fijan la postura en cualquier momento. Al entrar es lo primero que se hace, en pausa.
+        /// Devuelve true mientras el panel manda.
+        bool Centrar()
         {
-            if (muestras == 0 || tiempoQuieto <= 0f || (suma / muestras - g).magnitude > 0.08f)
-            {
-                suma = Vector3.zero;
-                muestras = 0;
-                tiempoQuieto = 0f;
-            }
-            suma += g;
-            muestras++;
-            tiempoQuieto += Time.unscaledDeltaTime;
-            Juego.Instancia.marcador.Avisar("Sujeta el móvil quieto, como quieras jugar", 0.3f);
-            if (tiempoQuieto < segundosCalibrar) return;
+            Juego j = Juego.Instancia;
+            if (j.Terminado) return false;
+            PistaCalibrar panel = j.marcador.calibrar;
+            Vector3 g = Dispositivo.Gravedad;
+            int dedos = 0;
+            if (Touchscreen.current != null)
+                foreach (TouchControl toque in Touchscreen.current.touches)
+                {
+                    if (!toque.press.isPressed) continue;
+                    dedos++;
+                    if (!toque.press.wasPressedThisFrame) continue;
+                    // Jugando, el segundo dedo tiene que llegar casi a la vez que el primero.
+                    if (dedos == 1 && conDos <= 0f) toque1 = Time.unscaledTime;
+                }
+            bool primera = PlayerPrefs.GetInt("sabe.centrar", 0) == 0;
 
-            filtrada = (suma / muestras).normalized;
-            postura = Quaternion.Inverse(Quaternion.FromToRotation(Vector3.back, filtrada));
+            if (gesto == 0)
+            {
+                bool juntos = calibrado ? dedos >= 2 && (conDos > 0f || Time.unscaledTime - toque1 < 0.2f) : dedos >= 2;
+                if (juntos)
+                {
+                    if (conDos <= 0f) { suma = Vector3.zero; muestras = 0; }
+                    suma += g;
+                    muestras++;
+                    conDos += Time.unscaledDeltaTime;
+                    if (conDos >= segundosCalibrar && muestras > 0)
+                    {
+                        Fijar((suma / muestras).normalized);
+                        conDos = 0.001f; // hasta que levantes los dedos no vuelve a contar
+                        toque1 = -9f;
+                        suma = Vector3.zero;
+                        muestras = -100000;
+                    }
+                }
+                else if (dedos == 0) conDos = 0f;
+            }
+
+            if (gesto > 0) Aprender(panel);
+            else if (!calibrado)
+                panel.Mostrar(primera ? "Ponte cómodo" : "¿Listo?",
+                    primera ? "Sentado, de pie o tumbado: como quieras jugar.\nToca con dos dedos a la vez y mantén." : "Toca con dos dedos a la vez\npara centrar el móvil.",
+                    0, Mathf.Clamp01(conDos / segundosCalibrar));
+
+            bool manda = !calibrado || gesto > 0;
+            if (manda) { Time.timeScale = 0f; pausa = true; bola.Direccion = Vector2.zero; }
+            else if (pausa)
+            {
+                pausa = false;
+                Time.timeScale = 1f;
+                panel.Cerrar();
+                Sonido.Tocar(Efecto.Runa, 0.6f, 1.3f);
+                PlayerPrefs.SetInt("sabe.centrar", 1);
+                PlayerPrefs.Save();
+                j.marcador.Avisar(primera ? "¿Cambias de postura? Dos dedos a la vez y se vuelve a centrar" : "Inclina para rodar y toca para saltar", primera ? 6f : 3f);
+            }
+            return manda;
+        }
+
+        void Fijar(Vector3 g)
+        {
+            bool avisa = calibrado;
+            filtrada = g;
+            giro0 = Giro(g);
+            cabeceo0 = Cabeceo(g);
+            signoX = signoY = 1f;
             calibrado = true;
-            muestras = 0;
-            Juego.Instancia.marcador.Avisar("¡Listo! Inclina para rodar y toca para saltar", 4f);
+            if (g.z > 0.25f)
+            {
+                // La pantalla mira hacia el suelo: estás tumbado. Cada uno inclina a su manera, así que la primera vez se pregunta.
+                int sabe = PlayerPrefs.GetInt("tumbado", 0);
+                if (sabe == 0) { gesto = 1; gestoDesde = 0f; return; }
+                signoX = (sabe & 1) != 0 ? 1f : -1f;
+                signoY = (sabe & 2) != 0 ? 1f : -1f;
+            }
+            if (!avisa) return;
+            Sonido.Tocar(Efecto.Runa, 0.6f, 1.3f);
+            Juego.Instancia.marcador.Avisar("Centrado", 1.2f);
+        }
+
+        /// Tumbado: inclinas hacia la derecha y hacia arriba como te salga, y el juego se queda con tu manera.
+        void Aprender(PistaCalibrar panel)
+        {
+            filtrada = Vector3.Lerp(filtrada, Dispositivo.Gravedad, 1f - Mathf.Exp(-respuesta * Time.unscaledDeltaTime));
+            Vector2 a = Apartado(filtrada);
+            float este = gesto == 1 ? a.x : a.y, otro = gesto == 1 ? a.y : a.x;
+            bool vale = Mathf.Abs(este) > 0.16f && Mathf.Abs(este) > Mathf.Abs(otro) * 1.3f;
+            gestoDesde = vale ? gestoDesde + Time.unscaledDeltaTime : 0f;
+            panel.Mostrar("Estás tumbado", gesto == 1 ? "Inclina el móvil como lo harías\npara que la bola vaya a la derecha." : "Ahora, para que vaya hacia arriba.", gesto, Mathf.Clamp01(gestoDesde / 0.35f));
+            if (gestoDesde < 0.35f) return;
+            gestoDesde = 0f;
+            Sonido.Tocar(Efecto.Luz, 0.6f, gesto == 1 ? 1f : 1.3f);
+            if (gesto == 1) { signoX = Mathf.Sign(este); gesto = 2; return; }
+            signoY = Mathf.Sign(este);
+            gesto = 0;
+            PlayerPrefs.SetInt("tumbado", 4 | (signoX > 0f ? 1 : 0) | (signoY > 0f ? 2 : 0));
         }
 
         void Start()

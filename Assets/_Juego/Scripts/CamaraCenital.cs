@@ -80,14 +80,6 @@ namespace IntrepidBall
             vuelta = 0f;
         }
 
-        /// Después de recorrer el nivel, otra vez con la bola, de golpe.
-        public void Regresar(Vector3 donde)
-        {
-            vuelta = -1f;
-            Mirar = new Vector3(0f, donde.y - 0.5f, donde.z + 1.5f);
-            Cortar();
-        }
-
         void LateUpdate()
         {
             if (vuelta >= 0f)

@@ -221,6 +221,17 @@ namespace IntrepidBall
                 Juego.Instancia.Golpe(transform.position);
         }
 
+        /// Si mueres a medias, la manada vuelve entera a su sitio. Vencida del todo, no.
+        public void Empezar()
+        {
+            transform.position = inicio;
+            empuje = Vector3.zero;
+            visto = 0f;
+            rumbo = Vector3.back;
+            Revivir();
+            Cambiar(Plan.Andar);
+        }
+
         /// Golpe de la esfera de luz. Solo afecta a los espinos.
         public void GolpeDeEsfera(Vector3 desde)
         {

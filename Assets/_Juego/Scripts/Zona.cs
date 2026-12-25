@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace IntrepidBall
 {
-    public enum TipoZona { PuntoDeControl, EsferaSi, EsferaNo, Meta, Saltador, Regreso, Peligro, Cartel, Revelar, Sala, Agua, Cueva, Corriente, Tension, Lugar, Viento, Cortina }
+    public enum TipoZona { PuntoDeControl, EsferaSi, EsferaNo, Meta, Saltador, Regreso, Peligro, Cartel, Revelar, Sala, Agua, Cueva, Corriente, Tension, Lugar, Viento, Cortina, Foso }
 
     /// Zonas del mapa que hacen algo cuando la bola las toca.
     public class Zona : MonoBehaviour
@@ -86,6 +86,7 @@ namespace IntrepidBall
                     break;
                 case TipoZona.Sala: j.camara.VerSala(GetComponent<Collider>().bounds); break;
                 case TipoZona.Agua: j.AlAgua(); break;
+                case TipoZona.Foso: j.AlFoso(); break;
                 case TipoZona.Cueva: j.ambiente.Oscurecer(oscuridad, alcance); break;
                 case TipoZona.Corriente: bola.Arrastrar(empuje); break;
                 case TipoZona.Viento: // solo te lleva si vas en la hoja

@@ -348,6 +348,15 @@ namespace IntrepidBall.Editor
             mapa.llena = oro; mapa.vacia = vacio; mapa.gemaLlena = verde;
             foreach (RectTransform b in new[] { mk.sonido, mk.centrar }) { Image im = b.GetComponent<Image>(); im.sprite = panel; im.type = Image.Type.Sliced; im.color = oscuro; }
             mk.sonido.anchoredPosition = new Vector2(-84, -126); mk.sonido.sizeDelta = new Vector2(144, 56); mk.centrar.anchoredPosition = new Vector2(84, -52); mk.centrar.sizeDelta = new Vector2(144, 70);
+            // Borrar los datos: pequeño y apartado, y siempre pregunta antes.
+            Image bo = Imagen(lienzo, "Borrar datos", panel, oscuro, new Vector2(0, 1), new Vector2(84, -126), new Vector2(144, 56)); Letra(bo.transform, "Texto", medio, Vector2.zero, new Vector2(140, 50), 20, TextAnchor.MiddleCenter, gris).text = "Borrar datos"; mapa.borrar = bo.rectTransform;
+            Image tapa = Imagen(lienzo, "Ventana de borrar", null, new Color(.01f, .04f, .05f, .8f), medio, Vector2.zero, Vector2.zero); tapa.rectTransform.anchorMin = Vector2.zero; tapa.rectTransform.anchorMax = Vector2.one; mapa.ventana = tapa.rectTransform;
+            Image caja = Imagen(tapa.transform, "Caja", panel, Noche, medio, Vector2.zero, new Vector2(620, 400));
+            Letra(caja.transform, "Título", medio, new Vector2(0, 130), new Vector2(560, 60), 38, TextAnchor.MiddleCenter, Color.white, true).text = "¿Borrar todos los datos?";
+            Letra(caja.transform, "Texto", medio, new Vector2(0, 28), new Vector2(550, 130), 25, TextAnchor.MiddleCenter, gris).text = "Perderás récords, estrellas, gemas y skins, y el juego empezará desde la introducción. No se puede deshacer.";
+            Image no = Imagen(caja.transform, "Cancelar", panel, new Color(1, .84f, .35f), medio, new Vector2(-142, -122), new Vector2(256, 88)); Letra(no.transform, "Texto", medio, Vector2.zero, new Vector2(250, 80), 30, TextAnchor.MiddleCenter, new Color(.09f, .14f, .12f)).text = "Cancelar"; mapa.noBorrar = no.rectTransform;
+            Image si = Imagen(caja.transform, "Borrar", panel, new Color(.62f, .2f, .18f), medio, new Vector2(142, -122), new Vector2(256, 88)); Letra(si.transform, "Texto", medio, Vector2.zero, new Vector2(250, 80), 30, TextAnchor.MiddleCenter, Color.white).text = "Borrar todo"; mapa.siBorrar = si.rectTransform;
+            tapa.gameObject.SetActive(false);
             telon.SetAsLastSibling();
         }
     }

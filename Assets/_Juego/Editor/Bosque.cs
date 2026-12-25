@@ -181,6 +181,9 @@ namespace IntrepidBall.Editor
         public static void Tapar(float x, float z, float r, float k) => tapas.Add(new Vector4(x, z, r, k));
         public static void Brillar(Vector3 p, float tam, string color, float fuerza) { Color c = Por(Lin(color), fuerza); c.a = 1; brillos.Add((p, tam, c)); }
 
+        /// Grupo de una copa que brota desde este punto.
+        public static string Brote(Vector3 p) => System.FormattableString.Invariant($"hojas@{p.x:0.00};{p.y:0.00};{p.z:0.00}");
+
         public static void Frondosa(Vector3 p, float r, bool lejos = false, string grupo = "")
         {
             Poner(M.Nucleo, p - Vector3.up * r * .1f, Vector3.zero, new Vector3(.68f, .56f, .68f) * r, Por(Lin("1F5A2C"), .6f), grupo);
@@ -375,9 +378,18 @@ namespace IntrepidBall.Editor
             foreach (var par in trozos)
             {
                 string[] k = par.Key.Split('|');
+                // "hojas@x;y;z": copas que brotan solas, cada una con su propio eje.
+                Vector3 eje = Vector3.zero;
+                if (k[0].StartsWith("hojas@"))
+                {
+                    float[] e = System.Array.ConvertAll(k[0].Substring(6).Split(';'), t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture));
+                    eje = new Vector3(e[0], e[1], e[2]); k[0] = "hojas";
+                    for (int i = 0; i < par.Value.Count; i++) { var pieza = par.Value[i]; pieza.posicion -= eje; par.Value[i] = pieza; }
+                }
                 var g = new GameObject($"{k[1]} {k[2]}{"icdID"[int.Parse(k[3])]}");
                 g.SetActive(false);
                 g.transform.SetParent(k[0] == "tunel" ? tapaTunel : k[0] == "gema" ? tapaGema : k[0] == "hojas" ? hojas : padre, false);
+                g.transform.localPosition = eje;
                 var v = g.AddComponent<Vegetacion>();
                 v.modelos = modelos;
                 v.copas = new bool[modelos.Length];

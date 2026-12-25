@@ -12,6 +12,11 @@ Una bola vista desde arriba que se mueve inclinando el móvil. **Tu cuerpo es el
 | Salto pequeño | Tocar la pantalla | Clic o espacio |
 | Salto grande | Saltadores y enemigos que se pueden pisar | Igual |
 | Planear (con la hoja) | Saltar y mantener el dedo | Saltar y mantener espacio o clic |
+| Centrar el móvil | Dos dedos a la vez, en cualquier momento | No hace falta |
+
+- Al entrar, el juego se para y pide centrar con dos dedos: así se aprende haciéndolo. Vale sentado, de pie o tumbado.
+- Tumbado con la pantalla hacia el suelo cada uno inclina a su manera: la primera vez se pregunta (derecha y arriba) y se recuerda.
+- En el mapa se pueden borrar todos los datos, siempre con confirmación, para empezar desde la introducción.
 
 ## Cámara y pantalla
 - Vista casi totalmente cenital **[Decidido]**. La bola se acerca a la cámara al subir **[Decidido]**.
@@ -53,13 +58,15 @@ La introducción sale solo la primera vez, no cuenta para ningún tiempo, no lle
 **Los cinco tramos de la hoja (nivel 2):**
 1. *Aprender*: el juego enseña el gesto (saltar y mantener) sobre ramas que te recogen; una rama elástica te lanza.
 2. *La subida*: corrientes de aire de tocón en tocón, cada vez más alto. A un lado, la gema.
-3. *El tronco hueco*: bajada a oscuras entre zarzas que rompen la hoja; se coge otra en el aire.
-4. *La tormenta*: ráfagas de lado, y pájaros en los que rebotar.
+3. *El tronco hueco*: el cambio de ritmo. Aquí no se salta: se rueda por un camino estrecho en zigzag, con los pinchos debajo. Un descanso a la mitad y luces en cada esquina.
+4. *La tormenta*: ráfagas de lado. Una seta da el impulso y otra, gigante, espera a mitad del vuelo.
 5. *El ciervo*: huida por una rama que se parte detrás y el gran vuelo final.
 
 **Alturas legibles:** lo que está más abajo se pierde en la niebla y lo de arriba recibe más sol; al planear, un aro y una línea señalan dónde vas a caer.
 
-**Final del nivel 1:** el tocón crece y te sube hasta las copas, donde empieza el nivel 2. Las copas están ahí desde antes: nada aparece de repente.
+**La salida del nivel 1:** una zarza cierra el paso y solo la retira la flor grande, que bebe de tres capullos. La esfera tiene que despertarlos, cada uno detrás de un peligro, y una raíz de luz enseña cuántos faltan.
+
+**Final del nivel 1:** el tocón crece y te sube directamente, sin que la cámara se vaya a otro sitio. Las copas brotan contigo y el nivel 2 empieza con ese mismo tocón llegando arriba.
 
 ## Filosofía de diseño [Decidido]
 Las dos claves, que mandan sobre todo lo demás:
@@ -101,6 +108,8 @@ Ideas por repartir, tres por mundo. Todas se usan con lo que ya hay: inclinar y 
 - Tono adulto en música y sonido: grave, antiguo, sin melodías alegres ni efectos de dibujos animados. **[Decidido]**
 - Recorrido de salida a meta, con puntos de reaparición y vidas ilimitadas; el reloj no se para.
 - Escudo de un golpe. Sin escudo, el siguiente impacto te devuelve al último punto.
+- Los puntos de reaparición van después de cada reto, no en medio. Si mueres con erizos vivos, vuelve la manada entera.
+- Las compuertas abiertas quedan a ras del suelo, a la vista: se nota lo que has hecho.
 - Puertas que se abren al vencer a los enemigos de la zona o al resolver un puzzle.
 - **Tres estrellas:** tiempo, todas las luces y sin perder el escudo ni caer.
 - **Estrella rubí:** las tres en la misma partida y con un tiempo más exigente.
