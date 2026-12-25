@@ -11,8 +11,8 @@ namespace IntrepidBall
         {
             ("bosque1c", "Nivel01_Bosque", "La luz dormida"),
             ("bosque2b", "Nivel02_Copas", "Las copas"),
-            ("", "", "La savia"),
-            ("", "", "El ciervo guardián"),
+            ("bosque3", "Nivel03_Savia", "La savia"),
+            ("bosque4", "Nivel04_Ciervo", "El ciervo guardián"),
         };
 
         public static int Tierra(int q) => q / 4;

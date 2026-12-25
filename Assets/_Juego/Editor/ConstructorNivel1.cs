@@ -165,8 +165,8 @@ namespace IntrepidBall.Editor
         static void Topes(int az, string nombre)
         {
             var m = new Malla();
-            const float paso = .25f, x0 = -19, z0 = -8, borde = .12f;
-            int ax = 152; var s = new float[ax + 1, az + 1];
+            const float paso = .25f, borde = .12f; float x0 = Trazado1.Mapa == 3 ? -36 : -19, z0 = Trazado1.Mapa == 4 ? -17 : -8;
+            int ax = Trazado1.Mapa == 3 ? 236 : 152; float fondo = Trazado1.Mapa == 3 ? -6 : -4, techo = Trazado1.Mapa == 3 ? 24 : 16; var s = new float[ax + 1, az + 1];
             for (int i = 0; i <= ax; i++) for (int j = 0; j <= az; j++) s[i, j] = Trazado1.Sd(x0 + i * paso, z0 + j * paso) - borde;
             var corte = new List<Vector2>();
             for (int i = 0; i < ax; i++)
@@ -183,8 +183,8 @@ namespace IntrepidBall.Editor
                     for (int k = 0; k + 1 < corte.Count; k += 2)
                     {
                         Vector2 a = corte[k], b = corte[k + 1];
-                        int v = m.V(new Vector3(a.x, -4, a.y), dentro, Color.white);
-                        m.V(new Vector3(b.x, -4, b.y), dentro, Color.white); m.V(new Vector3(b.x, 16, b.y), dentro, Color.white); m.V(new Vector3(a.x, 16, a.y), dentro, Color.white);
+                        int v = m.V(new Vector3(a.x, fondo, a.y), dentro, Color.white);
+                        m.V(new Vector3(b.x, fondo, b.y), dentro, Color.white); m.V(new Vector3(b.x, techo, b.y), dentro, Color.white); m.V(new Vector3(a.x, techo, a.y), dentro, Color.white);
                         if (a == b) continue;
                         m.Tri(v, v + 1, v + 2, dentro); m.Tri(v, v + 2, v + 3, dentro);
                     }
@@ -612,20 +612,18 @@ namespace IntrepidBall.Editor
             Bosque.Objeto("Regreso", grupo, cuadro, mVerdeBrillo, new Vector3(x, y + .1f, z)).transform.localScale = Vector3.one * 3;
         }
 
-        /// Altar de la luz: junta las chispas que traes y nace la esfera.
+        /// Flor de la luz: junta las chispas que traes, se abre y nace la esfera. Es la misma que en el jefe.
         static void Altar(float x, float y, float z)
         {
             Zona a = Zona(TipoZona.EsferaSi, new Vector3(x, y + 1.5f, z), new Vector3(10, 4, 2.2f));
             var m = new Malla();
-            m.Prisma(Contorno(1.15f, 1.15f, 10, 4, .04f), -.2f, .05f, .06f, Lin("8E8670"), Lin("4A4436"));
-            for (int i = 0; i < 8; i++) Sector(m, .62f, 1.02f, i, 8, .1f, Lin(i % 2 == 0 ? "E9B84A" : "CFC19A"));
-            m.Prisma(Contorno(.42f, .42f, 8, 2, 0), -.2f, .12f, .05f, Lin("5A3E18"), Lin("3A2810"));
-            Bosque.Objeto("Altar de la luz", grupo, m.Guardar("Altar"), mColor, new Vector3(x, y, z));
+            m.Prisma(Contorno(1.7f, 1.55f, 18, 4, .1f), -.2f, .03f, .06f, Lin("6E8A3A"), Lin("3E4A24"));
+            for (int i = 0; i < 12; i++) { float q = i * .5236f; m.Esfera(new Vector3(Mathf.Cos(q) * 1.68f, .03f, Mathf.Sin(q) * 1.55f), new Vector3(.27f, .17f, .24f) * (.8f + .5f * Hs(i, 4)), Lin(i % 2 == 0 ? "CFC19A" : "9A8E74"), 7, 5); }
+            Bosque.Objeto("Cama de la flor", grupo, m.Guardar("CamaFlor"), mColor, new Vector3(x, y, z));
+            var flor = Vacio("Flor de la luz", new Vector3(x, y, z)).AddComponent<FlorEsfera>(); FlorDeLuz(flor.transform, out flor.cerrada, out flor.abierta, out flor.luz);
             Bosque.Tapar(x, z, 1.8f, .45f);
             foreach (int l in new[] { -1, 1 }) Bosque.Monolito(x + l * 3.4f, z + .2f, .95f);
-            a.adorno = Vacio("Luz del altar", new Vector3(x, y + .85f, z)).transform;
-            Forma(PrimitiveType.Sphere, "Luz", a.adorno.position, Vector3.one * .6f, mLuz).transform.SetParent(a.adorno);
-            Bosque.Objeto("Resplandor", a.adorno, cuadro, mBrillo).transform.localScale = Vector3.one * 5;
+            a.adorno = flor.luz;
         }
 
         /// Setita que brilla: el rastro que lleva a los secretos.

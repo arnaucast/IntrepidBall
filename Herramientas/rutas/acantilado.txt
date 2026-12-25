@@ -1,0 +1,1 @@
+espera,1,0;poner,2,54;aqui,0,0;brote,1.9,0;brinca,9.4,54;aqui,0,0;ir,9.8,52;foto,0,1;ir,10.8,54.8;brote,1.7,0;brinca,13,59.6;aqui,0,0;brote,1.9,0;brinca,13,68.8;aqui,0,0;ir,13,71.4;foto,0,3;rodea,2.8,1;espera,.8,0;ir,13,72.3;pasa,13,75.2;espera,1.5,0;foto,0,5

@@ -30,6 +30,8 @@ public static class Bot {
     if(p.a=="ir"){ b.Planear=false; Mover(d); if(d.magnitude<.7f){ Sig(); } return; }
     if(p.a=="salta"&&!salto){ Mover(d); if(!b.EnSuelo) return; b.PedirSalto(); salto=true; t0=Time.time; return; }
     if(p.a=="sube"){ b.Planear=true; Mover(new Vector3(p.x-pos.x,0,0)); if(pos.y>p.z||(b.EnSuelo&&Time.time-t0>.5f)){ L("arriba"); Sig(); } return; }
+    if(p.a=="hacia"){ b.Planear=true; Mover(d*3); if(d.magnitude<1){ L("paso hacia"); Sig(); } return; }
+    if(p.a=="sube2"){ b.Planear=true; b.Direccion=Vector2.zero; Mover(new Vector3(UnityEngine.Object.FindObjectsByType<Zona>().Where(w=>w.tipo==TipoZona.Viento&&w.empuje.y>0).OrderBy(w=>new Vector2(w.transform.position.x-pos.x,w.transform.position.z-pos.z).magnitude).First().transform.position.x-pos.x,0,UnityEngine.Object.FindObjectsByType<Zona>().Where(w=>w.tipo==TipoZona.Viento&&w.empuje.y>0).OrderBy(w=>new Vector2(w.transform.position.x-pos.x,w.transform.position.z-pos.z).magnitude).First().transform.position.z-pos.z)); if(pos.y>p.x){ L("arriba"); Sig(); } return; }
     if(p.a=="lanza"){ b.Planear=true; Mover(d*3); if(b.Velocidad.y>8){ L("lanzado"); Sig(); } return; }
     b.Planear=true; Mover(d*(d.z>1.5f?3:1));
     if(p.a=="cae"){ if(b.EnSuelo&&d.magnitude<2.2f){ b.Planear=false; L("aterriza"); Sig(); } return; }

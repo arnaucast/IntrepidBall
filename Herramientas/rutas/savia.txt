@@ -1,1 +1,0 @@
-espera,2,0;ir,0,3;ir,0,8;foto,0,1;rodea,1.9,0;ir,0,18;rodea,1.7,0;rodea,1.7,0;espera,1.5,0;ir,0,27;ir,0,36;rodea,2,0;rodea,2,0;rodea,2.3,0;espera,1.5,0;foto,0,3;ir,0,56;ir,0,64;ir,0,69;rodea,2.6,1;espera,1,0;foto,0,5

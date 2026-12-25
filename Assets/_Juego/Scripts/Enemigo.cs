@@ -198,7 +198,7 @@ namespace IntrepidBall
 
         /// ¿Hay delante una pared, una piedra o la maleza?
         bool Choca(float metros) =>
-            Physics.SphereCast(transform.position, 0.4f, rumbo, out RaycastHit h, metros + 0.15f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && h.normal.y < 0.5f;
+            Physics.SphereCast(transform.position, 0.4f * transform.localScale.x, rumbo, out RaycastHit h, metros + 0.15f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && h.normal.y < 0.5f;
 
         void Pasear(float dt)
         {

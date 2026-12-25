@@ -21,7 +21,10 @@ EditorBuildSettings:
     path: Assets/_Juego/Escenas/Nivel02_Copas.unity
     guid: c83e72dbe36ffa7408adee13a0a897d5
   - enabled: 1
-    path: Assets/_Juego/Escenas/Prueba_Savia.unity
-    guid: 089549698c054a947bd95ef59242385f
+    path: Assets/_Juego/Escenas/Nivel03_Savia.unity
+    guid: 337f63bc3cd4b5644b9178688a226383
+  - enabled: 1
+    path: Assets/_Juego/Escenas/Nivel04_Ciervo.unity
+    guid: 896ef3c2d14611e498a2b08132b26715
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

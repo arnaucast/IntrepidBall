@@ -110,10 +110,13 @@ namespace IntrepidBall
                 centesimas = c;
                 tiempo.text = Formato(j.Tiempo);
             }
-            string texto = j.savia != null ? $"{j.savia.Curados} / {j.savia.Total}" : $"{j.Luces} / {j.LucesTotales}";
+            string texto = j.jefe != null ? $"{j.jefe.Hechos} / {Jefe.Circulos}" : $"{j.Luces} / {j.LucesTotales}";
             if (estado.text != texto) estado.text = texto;
             if (aviso.enabled && Time.time > avisoHasta) aviso.enabled = false;
         }
+
+        /// En el jefe el aviso dice siempre qué toca: se ve más grande.
+        public void AvisoGrande() => aviso.fontSize = Mathf.RoundToInt(aviso.fontSize * 1.45f);
 
         public void Avisar(string texto, float segundos = 2.5f)
         {

@@ -23,7 +23,7 @@ namespace IntrepidBall.Editor
             juego.despiertaHasta = 190; juego.segundosVuelta = 3.2f;
 
             Aprender(); LaSubida(); TroncoHueco(); LaTormenta(); GranVuelo(juego);
-            Sitio(Lugar.Copas, new Vector3(0, 0, 125), new Vector3(40, 40, 300));
+            Sitio(Lugar.Copas, new Vector3(0, 0, 125), new Vector3(80, 40, 300));
             Mar();
             Terminar(escena, EscenaCopas, juego);
 
@@ -109,10 +109,27 @@ namespace IntrepidBall.Editor
             Luz(-5, 75.2f, 6.4f);
             for (int i = 0; i < 9; i++) Bosque.Frondosa(new Vector3(-8.2f - (i % 3) * 1.5f, 6.6f + .3f * (i % 2), 74.2f + i / 3 * 1.6f), 1.25f, false, "gema");
             Revelar(new Vector3(-6.4f, 6.5f, 75.6f), new Vector3(1.4f, 7, 6), "2b Nido escondido", tapaGema);
-            Coger(TipoColeccionable.Gema, -10.2f, 5.6f, 76, mGema, .6f);
-            Regreso(-10.4f, 4.8f, 77.6f, new Vector3(1.6f, 6.7f, 80.6f));
+            // Fuera del camino empieza una vuelta entera por encima del bosque: subir, cruzar la zarza, aguantar la tormenta y volver a subir.
+            Vuelo(-11.6f, 6.4f, 77.6f, -15.8f, 5.4f, 80.8f);
+            Tocon(-16.6f, 4, 81.5f, 1.4f); ControlDe(-16.6f, 4, 81.5f, 2.6f);
+            Viento(-17.6f, 88.2f, 1.9f, Vector3.up * 6.2f, 11);
+            Tocon(-20.5f, 7.6f, 93.8f, 1.4f); ControlDe(-20.5f, 7.6f, 93.8f, 2.6f);
+            // La zarza rompe la hoja. Justo detrás hay otra: hay que caer sobre ella.
+            Vuelo(-21, 9, 92.4f, -24.6f, 7.4f, 87.6f);
+            Cortina(-27.6f, 7, 86.4f); HojaSuelta(-25.4f, 6, 84.4f, 1.4f); Bosque.Brillar(new Vector3(-25.4f, 6, 84.4f), 2.4f, "A8FF60", .6f);
+            Viento(-25.6f, 77.6f, 2, Vector3.up * 6.4f, 10.5f);
+            // Tormenta de lado, con dos agujas de zarza en medio.
+            Rafagas(-24.4f, 68.6f, 13, 3.4f);
+            foreach (var (x, z) in new[] { (-22.9f, 71.6f), (-26.6f, 67.4f) }) { Tocon(x, 6.4f, z, .8f); Matojo(x, 6.5f, z, 1.15f, true); }
+            Tocon(-24.6f, 4.6f, 61.6f, 1.6f); ControlDe(-24.6f, 4.6f, 61.6f, 2.8f);
+            // El último: una corriente estrecha y el nido, más alto que todo lo demás.
+            Viento(-18.4f, 59.4f, 1.7f, Vector3.up * 6, 11);
+            for (int i = 0; i < 5; i++) Bosque.Frondosa(new Vector3(-12.6f + Mathf.Cos(i * 1.26f + .4f) * 2.7f, 7, 64.6f + Mathf.Sin(i * 1.26f + .4f) * 2.7f), .8f, false);
+            Tocon(-12.6f, 7.6f, 64.6f, 2); Coger(TipoColeccionable.Gema, -12.6f, 8.4f, 64.2f, mGema, .6f);
+            Regreso(-12, 7.6f, 65.9f, new Vector3(1.6f, 6.7f, 80.6f));
             grupo = fuera;
             Tocon(-10, 4.8f, 76.2f, 2.5f);
+            for (float z = 34; z < 122; z += 2.5f) for (float x = -38; x < -16; x += 2.5f) Bosque.Frondosa(new Vector3(x + Hs(x, z), -9 + 1.4f * Hs(z, x), z + Hs(x, z + 5)), 2 + .6f * Hs(x + 1, z), true);
         }
 
         // ---------- 3. El tronco hueco: aquí no se vuela, se rueda. Un camino estrecho en zigzag sobre los pinchos ----------
@@ -314,6 +331,9 @@ namespace IntrepidBall.Editor
         }
 
         // ---------- 5. La gran rama se parte detrás de ti, y el gran vuelo ----------
+
+        /// Punto de control del tamaño de un tocón.
+        static void ControlDe(float x, float y, float z, float lado) => Zona(TipoZona.PuntoDeControl, new Vector3(x, y + 1.2f, z), new Vector3(lado, 2.4f, lado)).destino = new Vector3(x, y + .7f, z);
 
         static void GranVuelo(Juego juego)
         {

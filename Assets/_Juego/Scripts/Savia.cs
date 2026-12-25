@@ -12,14 +12,16 @@ namespace IntrepidBall
         [Tooltip("Donde te empapas la primera vez")] public Transform charco;
         public MeshFilter cinta, halo, relleno;
         [Header("Tacto")]
-        [Tooltip("Metros de rastro. Lo más viejo se borra")] public float largo = 18f;
+        [Tooltip("Metros de rastro. Lo más viejo se borra")] public float largo = 24f;
         [Tooltip("A cuántos metros de tu rastro se cierra solo")] public float cierre = 0.9f;
         [Tooltip("Un círculo más corto que esto no cuenta")] public float minimo = 5f;
         [Tooltip("Lo que se perdona si algo queda justo en el borde")] public float perdon = 0.45f;
         public float ancho = 0.3f;
 
         public bool Activa { get; private set; }
-        public int Curados { get { int n = 0; foreach (Reseco r in cosas) if (r.Curado) n++; return n; } }
+        /// El rastro, de lo más viejo a lo más nuevo: el ciervo lo sigue.
+        public List<Vector3> Puntos => puntos;
+        public int Curados { get { int n = 0; foreach (Reseco r in cosas) if (r.Cuenta && r.Curado) n++; return n; } }
         public int Total { get; private set; }
 
         const float Paso = 0.25f;
@@ -37,8 +39,8 @@ namespace IntrepidBall
 
         void Awake()
         {
-            cosas = FindObjectsByType<Reseco>();
-            foreach (Reseco r in cosas) if (r.tipo != TipoReseco.Zarza) Total++;
+            cosas = FindObjectsByType<Reseco>(FindObjectsInactive.Include);
+            foreach (Reseco r in cosas) if (r.Cuenta) Total++;
             cinta.sharedMesh = mCinta = Nueva();
             halo.sharedMesh = mHalo = Nueva();
             relleno.sharedMesh = mRelleno = Nueva();
@@ -64,7 +66,8 @@ namespace IntrepidBall
             if (j.Muriendo) { if (!muriendo) { muriendo = true; puntos.Clear(); Dibujar(); } return; }
             muriendo = false;
             Vector3 p = bola.sombra.position; // en el aire cae en gotas y pinta lo de abajo
-            p.y = bola.AlturaSuelo + 0.09f;
+            if (!bola.sombra.gameObject.activeSelf) return; // debajo no hay nada que pintar
+            p.y += 0.06f;
             if (!Activa)
             {
                 Vector3 d = p - charco.position; d.y = 0f;
@@ -84,7 +87,7 @@ namespace IntrepidBall
             float suma = 0f;
             for (int i = puntos.Count - 1; i > 0; i--)
             {
-                suma += (puntos[i] - puntos[i - 1]).magnitude;
+                suma += Lejos(puntos[i], puntos[i - 1]); // en llano: asomarse a un pozo no gasta rastro
                 if (suma > largo) { puntos.RemoveRange(0, i); return; }
             }
         }
@@ -94,11 +97,11 @@ namespace IntrepidBall
         {
             int n = puntos.Count - 1;
             float resto = 0f;
-            for (int i = 1; i <= n; i++) resto += (puntos[i] - puntos[i - 1]).magnitude;
+            for (int i = 1; i <= n; i++) resto += Lejos(puntos[i], puntos[i - 1]);
             for (int i = 0; i < n && resto > minimo; i++)
             {
                 if (Lejos(puntos[i], puntos[n]) < cierre && Abrazar(i)) return;
-                resto -= (puntos[i + 1] - puntos[i]).magnitude;
+                resto -= Lejos(puntos[i + 1], puntos[i]);
             }
         }
 
@@ -108,12 +111,12 @@ namespace IntrepidBall
         {
             var dentro = new List<Reseco>();
             foreach (Reseco r in cosas)
-                if (r.tipo != TipoReseco.Zarza && !r.Curado && Contiene(desde, r.transform.position)) dentro.Add(r);
+                if (r.SePuedeCurar && Contiene(desde, r.transform.position)) dentro.Add(r);
             if (dentro.Count == 0) return false;
-            foreach (Reseco r in dentro) r.Curar();
             Encender(desde);
+            foreach (Reseco r in dentro) r.Curar();
             Sonido.Tocar(Efecto.Runa, 0.8f, 1f + 0.12f * dentro.Count);
-            puntos.RemoveRange(0, puntos.Count - 1);
+            if (puntos.Count > 1) puntos.RemoveRange(0, puntos.Count - 1);
             return true;
         }
 
@@ -136,21 +139,24 @@ namespace IntrepidBall
             return Mathf.Abs(area) > 3f && cerca < perdon;
         }
 
-        /// Las zarzas cortan: se pierde todo lo que quedaba por detrás del corte.
-        public void Cortar(Vector3 centro, float radio)
+        public void Borrar() { puntos.Clear(); Dibujar(); }
+
+        /// Las zarzas cortan: se pierde todo lo que quedaba por detrás del corte. Devuelve si había algo que cortar.
+        public bool Cortar(Vector3 centro, float radio)
         {
             for (int i = puntos.Count - 3; i >= 0; i--)
             {
-                if (Lejos(puntos[i], centro) > radio) continue;
+                if (Lejos(puntos[i], centro) > radio || Mathf.Abs(puntos[i].y - centro.y) > 1.5f) continue;
                 Vector3 p = puntos[i];
                 puntos.RemoveRange(0, i + 1);
                 Dibujar();
-                if (Time.time < mudoHasta) return;
+                if (Time.time < mudoHasta) return true;
                 mudoHasta = Time.time + 0.5f;
                 Sonido.TocarEn(Efecto.Rasgar, p, 0.6f);
                 Destello.Crear(p, cinta.GetComponent<Renderer>().sharedMaterial);
-                return;
+                return true;
             }
+            return false;
         }
 
         /// El círculo recién cerrado se llena de luz un instante.

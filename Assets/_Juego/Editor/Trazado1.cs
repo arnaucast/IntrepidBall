@@ -4,7 +4,7 @@ using static IntrepidBall.Editor.Malla;
 
 namespace IntrepidBall.Editor
 {
-    /// El mapa del bosque en números (0 = introducción, 1 = nivel 1, 2 = las copas, que no tiene suelo): por dónde se puede rodar, a qué altura y por dónde va el agua.
+    /// El mapa del bosque en números (0 = introducción, 1 = nivel 1, 2 = las copas, que no tiene suelo, 3 = la savia, 4 = el claro del ciervo): por dónde se puede rodar, a qué altura y por dónde va el agua.
     /// El suelo, los topes invisibles, la hierba y los árboles salen todos de aquí.
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     static class Trazado1
@@ -54,7 +54,9 @@ namespace IntrepidBall.Editor
             if (mapa == 0) Introduccion();
             if (mapa == 1) Nivel1();
             if (mapa == 2) Fin = 262;
-            if (mapa == 3) PruebaSavia();
+            Terrazas.Clear(); Pozos.Clear();
+            if (mapa == 3) LaSavia();
+            if (mapa == 4) ElClaro();
         }
 
         /// Un paseo ancho y sin peligro, un arroyo y el claro del Gran Árbol.
@@ -67,12 +69,67 @@ namespace IntrepidBall.Editor
             Rios = new[] { Arroyo };
         }
 
-        /// Tres claros en fila, separados por pasos estrechos: la zona de prueba de la savia.
-        static void PruebaSavia()
+        /// Suelo a varias alturas (niveles 3 y 4): manda el primer rectángulo que contiene el punto. x0, x1, z0, z1, altura.
+        public static readonly List<float[]> Terrazas = new List<float[]>();
+        /// Agujeros: centro x, z, medio ancho, medio fondo, profundidad y 1 si es redondo.
+        public static readonly List<float[]> Pozos = new List<float[]>();
+
+        public static bool ConTerrazas => Mapa >= 3;
+
+        public static float Terraza(float x, float z)
         {
-            Fin = 88; CentroArroyo = -99;
-            Camino(3, 0, -2, 0, 9); Camino(5, 0, 14, 0, 23); Camino(2.7f, 0, 25, 0, 36);
-            Camino(5.2f, 0, 41, 0, 53); Camino(2.7f, 0, 55, 0, 67); Camino(5.2f, 0, 72, 0, 78);
+            foreach (float[] t in Terrazas) if (x >= t[0] && x < t[1] && z >= t[2] && z < t[3]) return t[4];
+            return 0;
+        }
+
+        /// Negativo dentro del agujero.
+        public static float Pozo(float x, float z, out float hondo)
+        {
+            float m = 9; hondo = 0;
+            foreach (float[] p in Pozos)
+            {
+                float dx = Mathf.Abs(x - p[0]), dz = Mathf.Abs(z - p[1]);
+                float d = p[5] > 0 ? new Vector2(dx, dz).magnitude - p[2] : Mathf.Max(dx - p[2], dz - p[3]);
+                if (d < m) { m = d; hondo = p[4]; }
+            }
+            return m;
+        }
+
+        public static bool EnCueva(float x, float z) => Mapa == 3 && x < -8.4f && z < 67;
+
+        /// Nivel 3: el espinazo sube de sur a norte; a la izquierda se baja a la cueva y a la derecha se trepa el acantilado.
+        static void LaSavia()
+        {
+            Fin = 176; CentroArroyo = -99;
+            void T(float x0, float x1, float z0, float z1, float y) => Terrazas.Add(new[] { x0, x1, z0, z1, y });
+            T(-24.5f, -8.5f, -20, 20, 1); T(-60, -8.5f, -20, 66, -1.6f);
+            T(7.5f, 60, 50, 58.5f, 5); T(7.5f, 60, 58.5f, 67.5f, 7.6f); T(7.5f, 60, 67.5f, 86, 10.2f);
+            T(-60, 60, -30, 30.5f, 0); T(-60, 60, 30.5f, 84.5f, 2.4f); T(-60, 60, 84.5f, 118, 5); T(-60, 60, 118, 130, 7.6f); T(-60, 60, 130, 142, 10.2f); T(-60, 60, 142, 220, 12.8f);
+            // Espinazo
+            Camino(3, 0, -2, 0, 9); Camino(4.6f, 0, 14, 0, 18); Camino(3, 0, 18, 0, 24); Camino(4.4f, 0, 26, 0, 29); Camino(3.6f, 0, 29, 0, 34);
+            Camino(5, 0, 37, 0, 45); Camino(2.8f, 0, 45, 0, 51); Camino(6.2f, 0, 56, 0, 58); Camino(3, 0, 60, 0, 68);
+            Camino(5.4f, 0, 71, 0, 75.5f); Camino(3.4f, 0, 75.5f, 0, 88); Camino(5.4f, 0, 91, 0, 97); Camino(3.4f, 0, 97, 0, 104); Camino(5.4f, 0, 106, 0, 109.5f); Camino(3.6f, 0, 109.5f, 0, 121);
+            Camino(4, 0, 121, 0, 126); Camino(3.4f, 0, 126, 0, 133); Camino(4, 0, 133, 0, 138); Camino(3.4f, 0, 138, 0, 145); Camino(5.6f, 0, 149, 0, 154); Camino(3, 0, 154, 0, 162); Camino(4.6f, 0, 166, 0, 168);
+            // Cueva: un anillo que vuelve a la entrada
+            Camino(2.2f, -5, 57, -11, 57); Camino(3.4f, -12, 57.2f, -12.4f, 57.2f); Camino(2.4f, -12, 58, -21, 58); Camino(4, -20.5f, 58, -23, 58); Camino(2.4f, -23, 58, -29.5f, 53); Camino(3.3f, -28, 56, -27.8f, 56);
+            Camino(4.6f, -29.5f, 47.5f, -29.5f, 47.4f); Camino(2.4f, -29.5f, 44, -29, 38); Camino(5.2f, -27.5f, 35.5f, -25.5f, 35.5f); Camino(2.4f, -25, 35.5f, -18, 36);
+            Camino(4.4f, -16.8f, 36.5f, -16.8f, 37.5f); Camino(2.4f, -16, 39, -12.8f, 54);
+            // Ruta de la gema, debajo de la cueva
+            Camino(2.1f, -28.5f, 34, -29, 27); Camino(3.4f, -29, 26, -29, 12); Camino(3, -28.6f, 9, -27, 8); Camino(2.2f, -27, 8, -23, 8); Camino(4, -20, 7.6f, -19, 7.6f); Camino(2.4f, -18, 7.6f, -12.8f, 7.6f);
+            // Acantilado, y la repisa de la bola secreta
+            Camino(2.2f, 5, 54, 11, 54); Camino(4.6f, 13, 54, 13, 56); Camino(3.2f, 13, 56, 13, 61); Camino(4.4f, 13, 62, 13, 64); Camino(3.2f, 13, 64, 13, 70); Camino(5, 13, 75, 13, 75.2f); Camino(1.5f, 16, 62, 20.8f, 62);
+            Pozos.Add(new[] { -21.8f, 58, 3.4f, 7, 9, 0 });
+            Pozos.Add(new[] { -29.5f, 47.5f, 4.2f, 4.2f, 9, 1 });
+            Pozos.Add(new[] { -29, 19.5f, 7, 6, 9, 0 });
+            Pozos.Add(new[] { 13, 75.2f, 2.1f, 2.1f, 3.6f, 1 });
+        }
+
+        /// Nivel 4: un pasillo corto y el claro del guardián.
+        static void ElClaro()
+        {
+            Fin = 44; CentroArroyo = -99;
+            Terrazas.Add(new[] { -99f, 99, -99, 99, 0 });
+            Camino(3, 0, -12, 0, 2); Camino(7, 0, 12, 0, 20);
         }
 
         static void Nivel1()
@@ -173,7 +230,7 @@ namespace IntrepidBall.Editor
                 m = Mathf.Min(m, Segmento(t.a, t.b, p) - t.r);
             }
             if (Mapa == 1 && Mathf.Abs(z - Isla.y) < 6) m = Mathf.Max(m, 1.7f * (1 - new Vector2((x - Isla.x) / 1.7f, (z - Isla.y) / 3.5f).magnitude));
-            float fijo = z < 19.5f || z > 128 || x < -5 || x > 5.5f ? .3f : 1.1f;
+            float fijo = ConTerrazas ? .35f : z < 19.5f || z > 128 || x < -5 || x > 5.5f ? .3f : 1.1f;
             return m + (Fb(x * .55f + 9, z * .55f) - .5f) * fijo + (Fb(x * 2, z * 2, 2) - .4f) * .25f;
         }
 
@@ -181,6 +238,7 @@ namespace IntrepidBall.Editor
 
         static float Base(float x, float z, float d)
         {
+            if (ConTerrazas) return Terraza(x, z);
             if (Mapa != 1) return 0;
             if (x < -6.5f && z > 45 && z < 80) return 0;
             if (x > 6 && z > 101 && z < 108) return 3;
@@ -189,7 +247,8 @@ namespace IntrepidBall.Editor
             return Mathf.Lerp(Nivel(z), suave, Ss(.2f, 2f, d));
         }
 
-        public static float Hueco(float x, float z) => Mapa != 1 || x < 8 || z < 98 || z > 136 ? 9 : Lejos(Sima, x, z) - 3f + (Fb(x, z) - .5f) * .8f;
+        /// Donde no crece nada: el foso del nivel 1 y la cueva del 3.
+        public static float Hueco(float x, float z) => EnCueva(x, z) ? -1 : ConTerrazas ? Pozo(x, z, out _) : Mapa != 1 || x < 8 || z < 98 || z > 136 ? 9 : Lejos(Sima, x, z) - 3f + (Fb(x, z) - .5f) * .8f;
 
         public static float Alt(float x, float z)
         {
@@ -199,6 +258,12 @@ namespace IntrepidBall.Editor
             {
                 float q = r.Q(x, z);
                 if (q < .5f) y = Mathf.Lerp(y, r.fondo + (r == Arroyo ? 0 : f * .5f), Ss(.4f, r == Arroyo ? -.6f : -.9f, q));
+            }
+            if (ConTerrazas)
+            {
+                if (EnCueva(x, z)) y += Ss(.1f, 1.2f, d) * (1.6f + f);
+                float p = Pozo(x, z, out float hondo);
+                return p < .3f ? Mathf.Lerp(y, Base(x, z, d) - hondo, Ss(.25f, -.25f, p)) : y;
             }
             float h = Hueco(x, z);
             return h < .5f ? Mathf.Lerp(y, -8, Ss(.3f, -.5f, h)) : y;

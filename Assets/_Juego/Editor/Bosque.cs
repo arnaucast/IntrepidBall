@@ -277,7 +277,7 @@ namespace IntrepidBall.Editor
                 float x = R(-5, 5), z = R(-3, T1.Fin - 2); var q = new Vector2(x, z);
                 if (T1.Sd(x, z) > -.6f || T1.Agua(x, z) < 1 || Fb(x * .4f + 8, z * .4f) < .47f || losas.Exists(o => (o - q).sqrMagnitude < 1.1f) || Salto(z)) continue;
                 losas.Add(q); float k = R(.65f, 1); Losas.Add(new Vector3(x, z, k * .55f));
-                Poner(R01 < .5f ? M.Losa : M.LosaB, new Vector3(x, T1.Nivel(z) - .02f, z), new Vector3(0, R(0, 360), 0), new Vector3(k, 1, k), Por(Mez(Mez(Piedra, Musgo, R(0, .55f)), Lin("A07C50"), .35f), R(.6f, .95f) * Mathf.Min(1, Relieve(x, z, 0))));
+                Poner(R01 < .5f ? M.Losa : M.LosaB, new Vector3(x, (T1.ConTerrazas ? T1.Terraza(x, z) : T1.Nivel(z)) - .02f, z), new Vector3(0, R(0, 360), 0), new Vector3(k, 1, k), Por(Mez(Mez(Piedra, Musgo, R(0, .55f)), Lin("A07C50"), .35f), R(.6f, .95f) * Mathf.Min(1, Relieve(x, z, 0))));
                 Tapar(x, z, k * .95f, .3f);
             }
             for (int i = 0; i < 5550 * Denso; i++)
@@ -314,14 +314,14 @@ namespace IntrepidBall.Editor
                     Poner(M.Flor, new Vector3(x, T1.Alt(x, z) + R(.2f, .42f), z), new Vector3(R(-20, 20), R(0, 360), R(-20, 20)), Vector3.one * k, c);
                 }
             }
-            for (int i = 0; i < 540 * Denso; i++) Brillar(new Vector3(R(-7, 7), R(.6f, 3), R(-8, T1.Fin)), R(.08f, .2f), "FFF2C0", R(.4f, .9f));
+            for (int i = 0; i < 540 * Denso; i++) { float z = R(-8, T1.Fin); Brillar(new Vector3(R(-7, 7), R(.6f, 3) + (T1.ConTerrazas ? T1.Terraza(0, z) : 0), z), R(.08f, .2f), "FFF2C0", R(.4f, .9f)); }
         }
 
         /// Sombra y luz de los desniveles: oscuro al pie de un muro y donde cae la sombra de una terraza,
         /// claro en el borde de arriba. Desde arriba es lo que hace que se lea la altura.
         static float Relieve(float x, float z, float y)
         {
-            float k = 1 + .07f * T1.Nivel(z);
+            float k = 1 + (T1.ConTerrazas ? .02f * T1.Terraza(x, z) : .07f * T1.Nivel(z));
             void Sube(float borde, float alto)
             {
                 float d = borde - z, l = .7f + alto * .75f;
@@ -334,11 +334,23 @@ namespace IntrepidBall.Editor
                 if (d > 0 && d < l) k *= d < l * .72f ? .3f : Mathf.Lerp(.3f, 1, (d - l * .72f) / (l * .28f));
                 if (d <= 0 && d > -.8f) k *= 1.2f;
             }
+            if (T1.ConTerrazas)
+            {
+                // Al pie de cada escalón, sombra; en el filo de arriba, luz.
+                float aqui = T1.Terraza(x, z);
+                foreach (var (dx, dz) in new[] { (0f, 1f), (0f, -1f), (1f, 0f), (-1f, 0f) })
+                {
+                    foreach (float l in new[] { .5f, 1f, 1.7f }) if (T1.Terraza(x + dx * l, z + dz * l) > aqui + .5f) { k *= .3f + .3f * l; break; }
+                    if (T1.Terraza(x + dx * .7f, z + dz * .7f) < aqui - .5f) k *= 1.25f;
+                }
+                if (T1.Pozo(x, z, out _) is var p && p < .7f) k *= p > .25f ? 1.3f : .35f;
+                return k;
+            }
             if (T1.Mapa == 1 && x > -8 && x < 8) { Sube(27, .7f); Sube(32.4f, .7f); Sube(75.5f, .9f); Sube(97, 3); Baja(38, 1.4f); Baja(78.5f, .9f); Baja(111, 3); }
             return y < -.12f ? k * Mathf.Lerp(1, .38f, Ss(-.12f, -1.1f, y)) : k;
         }
 
-        static bool Salto(float z) => T1.Mapa == 1 && (Mathf.Abs(z - 27) < .9f || Mathf.Abs(z - 32.4f) < .9f || Mathf.Abs(z - 38) < .9f || Mathf.Abs(z - 75.5f) < .7f || Mathf.Abs(z - 78.5f) < .7f || Mathf.Abs(z - 97) < .9f || Mathf.Abs(z - 111) < .9f);
+        static bool Salto(float z) => T1.ConTerrazas && Mathf.Abs(T1.Terraza(0, z + .9f) - T1.Terraza(0, z - .9f)) > .5f || T1.Mapa == 1 && (Mathf.Abs(z - 27) < .9f || Mathf.Abs(z - 32.4f) < .9f || Mathf.Abs(z - 38) < .9f || Mathf.Abs(z - 75.5f) < .7f || Mathf.Abs(z - 78.5f) < .7f || Mathf.Abs(z - 97) < .9f || Mathf.Abs(z - 111) < .9f);
 
         static float Oclusion(float x, float z)
         {
@@ -426,9 +438,9 @@ namespace IntrepidBall.Editor
         {
             Color a = Lin("8A6A42"), b = Lin("B8925C"), v1 = Lin("3F7030"), v0 = Lin("234A24"), roca = Lin("5A4A34");
             var xs = new List<float>();
-            for (float x = -31; x < -16; x += 1.5f) xs.Add(x);
-            for (int i = -48; i <= 54; i++) xs.Add(i / 3f);
-            for (float x = 19.5f; x <= 32; x += 1.5f) xs.Add(x);
+            for (float x = T1.Mapa == 3 ? -42 : -31; x < (T1.Mapa == 3 ? -36 : -16); x += 1.5f) xs.Add(x);
+            for (int i = T1.Mapa == 3 ? -108 : -48; i <= (T1.Mapa == 3 ? 69 : 54); i++) xs.Add(i / 3f);
+            for (float x = T1.Mapa == 3 ? 24 : 19.5f; x <= 32; x += 1.5f) xs.Add(x);
             const int Filas = 36;
             for (int tr = 0; tr < Mathf.CeilToInt((T1.Fin + 32) / 12); tr++)
             {
@@ -445,6 +457,7 @@ namespace IntrepidBall.Editor
                         float bo = Ss(-.45f, .25f, d + (Fb(x * 2.5f + 20, z * 2.5f + 20) - .5f) * .9f);
                         c = Mez(c, Mez(v0, v1, Fb(x * .9f + 20, z * .9f + 20) * 1.5f - .2f), bo);
                         c = Mez(c, roca, Ss(.7f, 1.5f, Mathf.Sqrt(ex * ex + ez * ez)) * .7f + Ss(.35f, -.1f, q) * .8f);
+                        if (T1.EnCueva(x, z)) c = Mez(Mez(Lin("4E5A68"), Lin("8494A0"), Fb(x * 1.3f + 60, z * 1.3f + 20) * 1.5f - .25f), Lin("232C38"), Ss(-.1f, .7f, d) * .8f); // piedra
                         c = Por(c, (.35f + .75f * Oclusion(x, z)) * (.66f + .34f * Ss(.1f, -1.1f, d) + Ss(.2f, 1, d) * .2f) * Relieve(x, z, y) * (1 - .3f * T1.Maleza(z)));
                         m.V(new Vector3(x, y, z), escalon ? Vector3.up : new Vector3(-ex, 1, -ez).normalized, c);
                     }
@@ -504,7 +517,7 @@ namespace IntrepidBall.Editor
             m = new Malla();
             for (float z = 4; z < T1.Fin - 2; z += 11)
                 for (int i = 0; i < 2 && !(T1.Mapa == 2 && z > 88 && z < 146); i++) // dentro del tronco no: tapaban el camino
-                    Cuadro(m, new Vector3(R(-4.5f, 4.5f), 4.6f + T1.Nivel(z), z + R(-3, 3)), Quaternion.Euler(0, 28, 0), R(1.8f, 2.8f), R(13, 17), Por(Lin("FFDBA0"), R(.16f, .27f) * (1 - .8f * T1.Maleza(z))));
+                    Cuadro(m, new Vector3(R(-4.5f, 4.5f), 4.6f + T1.Nivel(z) + (T1.ConTerrazas ? T1.Terraza(0, z) : 0), z + R(-3, 3)), Quaternion.Euler(0, 28, 0), R(1.8f, 2.8f), R(13, 17), Por(Lin("FFDBA0"), R(.16f, .27f) * (1 - .8f * T1.Maleza(z))));
             Objeto("Rayos de sol", padre, m.Guardar("Rayos" + T1.Mapa), matRayo);
         }
 

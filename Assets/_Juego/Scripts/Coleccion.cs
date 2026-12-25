@@ -78,6 +78,7 @@ namespace IntrepidBall
                 case 1: return bosque == 3;
                 case 2: return (Guardado.Estrellas(Progreso.Id(0)) & 2) != 0;
                 case 8: return gemas >= Progreso.GemasPuerta;
+                case 9: return (Guardado.Estrellas(Progreso.Id(3)) & 4) != 0;
                 case 10: return rubis >= 10;
                 default: return Guardado.Tiene("estela." + n);
             }

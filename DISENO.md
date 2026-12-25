@@ -50,8 +50,8 @@ El **Gran Árbol** reparte la luz a cinco tierras por cinco raíces. Algo que vi
 | Introducción | Paseo con el ciervo hasta el Gran Árbol. Hay avisos por el camino (ramitas negras, una raíz que parpadea, pájaros que callan); la zarza sale de la puerta, sube por el tronco y os atrapa, y él te lanza lejos para salvarte | Sano; queda atrapado |
 | Nivel 1 | La esfera de luz | Cojea, te reconoce y te abre un paso |
 | Nivel 2, las copas | La hoja: saltar y mantener para planear | Medio cubierto; te persigue y la rama se rompe a su paso, detrás de ti, pero duda |
-| Nivel 3 (por hacer) | La savia | Solo un ojo limpio; te da caza |
-| Nivel 4 (por hacer) | El jefe | Lo liberas de las zarzas |
+| Nivel 3, la savia | El rastro: cerrarlo cura, tenderlo riega | Solo un ojo limpio; te da caza una vez y, al final, te reconoce un segundo |
+| Nivel 4, el ciervo guardián | El jefe | Lo liberas de las zarzas |
 
 La introducción sale solo la primera vez, no cuenta para ningún tiempo, no lleva texto, se puede saltar y se puede volver a ver desde el final de un nivel. Terminar el nivel 1 despierta solo una parte del bosque.
 
@@ -63,14 +63,26 @@ La introducción sale solo la primera vez, no cuenta para ningún tiempo, no lle
 5. *La tormenta*: ráfagas de lado. Una seta da el impulso y otra, gigante, espera a mitad del vuelo.
 6. *El ciervo*: huida por una rama que se parte detrás y el gran vuelo final.
 
-**Nivel 3, la savia [Decidido el planteamiento; la mecánica está en prueba]:** por donde ruedas dejas un rastro de savia; si cierras un círculo, lo que queda dentro revive. Propuesta con imágenes en `Arte/Propuesta_savia`.
-- Tramos: el primer círculo, el jardín seco, bichos enzarzados que cortan el rastro, el ciervo que lo sigue, la raíz herida (descanso) y tres nudos con el ciervo detrás.
-- **Tiene que ser más duro que la propuesta**: a Arnau le pareció muy fácil. Falta concretar cómo. **[Decidido]**
-- Zona de prueba: tres claros con flores quietas, bichos que pinchan y cuatro flores en un solo círculo. Se abre con `?prueba=savia` en la dirección de la web y no sale en el mapa.
+**Nivel 3, la savia [Hecho; falta que Arnau lo pruebe]:** por donde ruedas dejas un rastro de savia de 24 metros, y sirve para dos cosas:
+- **Rodear:** si cierras un círculo, lo que queda dentro revive (flores, bichos enzarzados, brotes, faroles).
+- **Regar:** si el rastro llega sin cortarse de una fuente a una raíz seca, la savia corre por él. Se añadió porque rodear siempre cansaba.
 
-**Nivel 4, el jefe [Decidido el planteamiento]:** engañar al ciervo con el rastro, que se enganche en un tronco y rodearlo. Tres fases (savia, esfera y hoja), un falso final y un último círculo sin ataques. No se le pega nunca.
+Recorrido: aprender; un claro con dos ramales en el orden que se quiera; el ciervo rompe una barrera (**una sola vez**: Arnau no quiere otro ciervo justo después); dos raíces con una fuente; la zarza sube detrás; y arriba se le rodea una vez.
+- **La cueva (izquierda, abajo):** un enjambre de luciérnagas alumbra unos segundos y se apagan de una en una; los faroles las despiertan. A Arnau le gusta mucho. Pocos bichos y pasillos anchos.
+- **El acantilado (derecha, arriba):** brotes que crecen y te suben, y un pozo en el que lo que rodeas arriba revive abajo.
+- **La gema:** bajo la cueva, a oscuras: losetas que se hunden, un brote y cuatro flores en un solo círculo.
 
-**La flor que da la esfera [Decidido, por hacer]:** en el jefe, una flor presta la esfera. Para que se reconozca, en el nivel 1 la esfera también tiene que nacer de una flor así.
+**Nivel 4, el ciervo guardián [Hecho; falta que Arnau lo pruebe]:** no se le pega nunca. Ocho pasos:
+1. *Engañarlo* para que se enganche en un tronco y rodearlo (dos veces).
+2. *La esfera:* se cubre de cristal y se aparta; una flor presta la luz y salen tres erizos gigantes **corruptos** (primero uno, luego dos). Al vencerlos queda el erizo sano, que huye. Después embiste levantando ondas de púas y se le rodea dos veces.
+3. *Falso final y hoja:* parece curado y hace brotar una planta con una hoja, que es su regalo. Al cogerla, una raíz lo atrapa, el claro se llena de zarza y se vuela de tocón en tocón para regar las tres raíces rojas que lo sujetan.
+4. *Último círculo*, sin ataques.
+
+Si mueres, repites solo la fase, y las raíces regadas se conservan. **La ayuda (frase y aro) solo sale si se tarda en pillarlo.**
+
+**La flor que da la esfera [Hecho]:** en el nivel 1 la esfera nace de una flor, no de un altar, y es la misma que la presta en el jefe.
+
+**Las gemas [Decidido]:** su camino oculto es un reto largo y difícil. El del nivel 1 está bien como está. El del nivel 2 es ahora una vuelta de unos 60 metros por encima del bosque.
 
 **Alturas legibles:** lo que está más abajo se pierde en la niebla y lo de arriba recibe más sol; la sombra señala dónde vas a caer.
 
@@ -96,7 +108,7 @@ También cuentan:
 ## Una idea por nivel [Decidido]
 Cada nivel gira alrededor de **una sola idea exacta**, como en Mario, y casi siempre es una **capacidad** nueva. Todo lo del nivel (enemigos, trampas, secreto, final) la usa de una forma distinta, en cuatro pasos: se enseña sin peligro, se complica, da un giro y se pone a prueba. Si algo no tiene que ver con la idea, sobra.
 
-**Nivel 1 [Decidido]: la esfera de luz.** El desarrollo «Lleva la luz» quedó aprobado por Arnau en el mapa interactivo: reunir chispas, nacer la luz en el altar, romper el cristal, defenderse, encender runas, alumbrarse en la balsa, dormir los espinos y despertar el bosque.
+**Nivel 1 [Decidido]: la esfera de luz.** El desarrollo «Lleva la luz» quedó aprobado por Arnau en el mapa interactivo: reunir chispas, nacer la luz de la flor, romper el cristal, defenderse, encender runas, alumbrarse en la balsa, dormir los espinos y despertar el bosque.
 
 ### Capacidades para los demás mundos [Propuesta]
 Ideas por repartir, tres por mundo. Todas se usan con lo que ya hay: inclinar y tocar.

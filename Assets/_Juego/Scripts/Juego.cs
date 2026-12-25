@@ -28,6 +28,7 @@ namespace IntrepidBall
         [Tooltip("Solo en la introducción")] public Introduccion introduccion;
         [Tooltip("Solo en el menú")] public Mapa mapa;
         [Tooltip("Solo donde hay rastro de savia")] public Savia savia;
+        [Tooltip("Solo en el nivel del guardián")] public Jefe jefe;
 
         [Header("Tiempos objetivo (segundos)")]
         public float tiempoEstrella = 75f;
@@ -150,8 +151,8 @@ namespace IntrepidBall
             invulnerableHasta = Time.time + segundosInvulnerable;
             bola.Colocar(reaparicion);
             bool queda = false;
-            foreach (Enemigo e in Enemigos) queda |= e.tipo == TipoEnemigo.Espino && e.Vivo;
-            if (queda) foreach (Enemigo e in Enemigos) if (e.tipo == TipoEnemigo.Espino) e.Empezar();
+            foreach (Enemigo e in Enemigos) queda |= e.tipo == TipoEnemigo.Espino && e.Vivo && e.isActiveAndEnabled;
+            if (queda) foreach (Enemigo e in Enemigos) if (e.tipo == TipoEnemigo.Espino && e.isActiveAndEnabled) e.Empezar();
             Sonido.Tocar(Efecto.Runa, 0.3f, 0.8f);
             Muriendo = false;
         }
