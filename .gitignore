@@ -47,3 +47,6 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Restos que deja Unity al generar la web
+/Data/
