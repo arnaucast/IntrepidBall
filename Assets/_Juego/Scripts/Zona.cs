@@ -13,6 +13,7 @@ namespace IntrepidBall
         [Tooltip("Corriente: hacia dónde y con qué fuerza lleva a la bola")] public Vector3 empuje;
         [Tooltip("Lugar: qué ambiente se oye dentro")] public Lugar lugar;
         [Tooltip("Cartel: segundos que hay que tardar para que salga")] public float espera;
+        [Tooltip("Cartel: si esto ya está curado, no hace falta la ayuda")] public Reseco resuelto;
         [Tooltip("Cueva: oscuridad de 0 a 1 y metros que alumbra tu luz")] public float oscuridad = 1f, alcance = 5.5f;
         [Tooltip("Regreso y punto de control: dónde aparece la bola")] public Vector3 destino;
         [Tooltip("Cartel: texto que se muestra")] public string texto;
@@ -101,7 +102,7 @@ namespace IntrepidBall
                 case TipoZona.Lugar: Sonido.Estar(lugar); break;
                 case TipoZona.Tension: Sonido.Tensar(); break;
                 case TipoZona.Cartel:
-                    if (usado || (espera -= Time.fixedDeltaTime) > 0f) return;
+                    if (usado || resuelto != null && resuelto.Curado || (espera -= Time.fixedDeltaTime) > 0f) return;
                     usado = true;
                     // Sin sensor ya se ha explicado cómo jugar con el dedo.
                     if (Dispositivo.Movil && Dispositivo.Sensor == EstadoSensor.NoHay && !string.IsNullOrEmpty(textoMovil)) return;

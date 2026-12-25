@@ -44,27 +44,35 @@ namespace IntrepidBall.Editor
             UnityEditor.SceneManagement.EditorSceneManager.SaveScene(escena, EscenaSavia);
         }
 
+        /// Frase que solo sale si llevas un rato dentro de la zona sin resolverla.
+        static void Ayuda(float x0, float x1, float z0, float z1, float y, string texto, float espera, Reseco resuelto = null)
+        {
+            Zona c = Zona(TipoZona.Cartel, new Vector3((x0 + x1) / 2, y + 2, (z0 + z1) / 2), new Vector3(x1 - x0, 5, z1 - z0));
+            c.espera = espera; c.texto = texto; c.resuelto = resuelto;
+        }
+
         // ---------- 1 y 2. Un círculo cura; alrededor de un brote, además te sube ----------
 
         static void AprenderSavia()
         {
             Grupo("1 El primer círculo");
             LuzEn(-1.2f, 8); LuzEn(1.2f, 10);
-            Cartel(0, 0, 10, "Rodea la flor hasta cerrar el círculo", 9, "", 3, 0);
-            Etapa(false, Barrera(0, 21), FlorSeca(0, 16));
+            Reseco flor = FlorSeca(0, 16);
+            Ayuda(-5, 5, 9, 21, 0, "Rodea la flor hasta cerrar el círculo", 6, flor);
+            Etapa(false, Barrera(0, 21), flor);
             LuzEn(-3, 16); LuzEn(3, 16); ControlEn(0, 23);
 
             Grupo("2 El primer brote");
-            Cartel(0, 0, 24, "Rodea el brote y súbete encima", 9, "", 2, 2);
-            CrearBrote(0, 27.4f, 2.5f, 3.5f); Luz(0, 27.4f, 2.6f);
+            CrearBrote(0, 27.4f, 2.5f, 3.5f);
+            Ayuda(-5, 5, 23, 30, 0, "Rodea el brote y súbete encima", 7); Luz(0, 27.4f, 2.6f);
             ControlEn(0, 32);
 
             Grupo("3 Bichos enzarzados");
-            Cartel(0, 2.4f, 34, "Cuando comen savia se paran: rodéalos", 9, "", 2, 0);
             Reseco bicho = Enzarzado(1.1f, false, -2.4f, 37.4f, 2.4f, 37.4f);
+            Ayuda(-5, 5, 33, 40.4f, 2.4f, "Cuando comen savia se paran: rodéalos", 7, bicho);
             // La segunda idea: el rastro también lleva savia de un sitio a otro.
-            Cartel(0, 2.4f, 40, "Lleva la savia de la fuente a la raíz, sin que se corte", 9, "", 3, 0);
             Reseco r = Raiz(2.2f, 47); Une(-3.2f, 41.2f, r); Espinar(-.4f, 44, .95f);
+            Ayuda(-5, 5, 40.5f, 49, 2.4f, "Lleva la savia de la fuente a la raíz, sin que se corte", 7, r);
             Etapa(false, Barrera(0, 49), bicho, r);
             LuzEn(-3.6f, 41); LuzEn(3.8f, 43); LuzEn(0, 46.5f); ControlEn(0, 51.4f);
         }
@@ -90,7 +98,7 @@ namespace IntrepidBall.Editor
             LuzEn(-4, 54.5f); LuzEn(3, 60);
             raiz = Etapa(false, Barrera(0, 64.5f)); raiz.transform.position = new Vector3(0, Alto, 59.6f);
             GameObject g = Bosque.Objeto("La raíz despierta", grupo, cuadro, mBrillo, new Vector3(0, Alto + .5f, 59.6f)); g.transform.localScale = Vector3.one * 9; raiz.enciende = new[] { g };
-            Cartel(0, Alto, 55.5f, "Despierta los dos ramales de la raíz", 9, "", 2, 0);
+            Ayuda(-4, 4, 54, 64, Alto, "Despierta los dos ramales de la raíz", 9);
             return new[] { a, b };
         }
 
@@ -113,7 +121,7 @@ namespace IntrepidBall.Editor
             // Entrada: se cae rodando. El brote de vuelta está ahí mismo, seco: nadie se queda encerrado.
             CrearBrote(-11.2f, 57.2f, 4.2f, 3.5f); ControlEn(-14.6f, 58, 1.4f, 5);
             Enjambre(-15.6f, 58);
-            Cartel(-15, S, 58, "Las luciérnagas se apagan. Los faroles las despiertan", 3, "", 4, 0);
+            Ayuda(-30.5f, -13.6f, 53.5f, 61, S, "Las luciérnagas se apagan. Los faroles las despiertan", 12);
             // Sala 1: piedras sobre el vacío. Hay que ir viendo la siguiente.
             foreach (var (x, z) in new[] { (-19.4f, 57), (-21.5f, 59.4f), (-23.5f, 57.3f) }) Piedra(x, S, z, 1.05f, 1.2f);
             LuzEn(-21.5f, 59.4f);
@@ -197,9 +205,10 @@ namespace IntrepidBall.Editor
 
             // El pozo: tres flores en el fondo. Se rodean desde el borde, con un bicho dando la vuelta en contra.
             const float Fondo = 6.6f; const float X = 13, Z = 75.2f;
-            Cartel(X, 10.2f, 70, "Lo que rodeas arriba, revive abajo", 9, "", 2, 0);
+            
             Piso(X - 2.5f, X + 2.5f, Z - 2.5f, Z + 2.5f, Fondo - .3f);
             Reseco a = FlorSeca(X - .8f, Z - .5f, Fondo), b = FlorSeca(X + .8f, Z - .5f, Fondo), c = FlorSeca(X, Z + .9f, Fondo);
+            Ayuda(X - 6, X + 6, 69, 81, 10.2f, "Lo que rodeas arriba, revive abajo", 9, a);
             var ronda = new float[16]; for (int i = 0; i < 8; i++) { ronda[i * 2] = X + Mathf.Cos(i * Mathf.PI / 4) * 4.1f; ronda[i * 2 + 1] = Z + Mathf.Sin(i * Mathf.PI / 4) * 4.1f; }
             Enzarzado(1.2f, false, ronda).pausa = 0;
             Bosque.Brillar(new Vector3(X, Fondo + .6f, Z), 5, "FFC060", .5f);
@@ -218,7 +227,7 @@ namespace IntrepidBall.Editor
         {
             Grupo("7 La caza");
             ControlEn(0, 66.6f);
-            Cartel(0, 2.4f, 68.5f, "Que embista contra los troncos: apártate a tiempo", 9, "", 2, 0);
+            Ayuda(-5, 5, 68, 79, 2.4f, "Que embista contra los troncos: apártate a tiempo", 12);
             CiervoCaza c = Caza(0, 76.5f, 180, 2, new Rect(-4.3f, 68, 8.6f, 10.4f), 69.5f);
             c.estorbos.Add(Tope(Barricada(79.6f, 7), 4, .7f, true)); c.huida = new[] { new Vector3(1, 2.4f, 83), new Vector3(6, 3.4f, 83.4f), new Vector3(12, 1, 86) };
             LuzEn(-3.6f, 72); LuzEn(3.6f, 74); ControlEn(0, 81); CrearBrote(0, 82.1f, 2.7f, 3);
@@ -256,7 +265,7 @@ namespace IntrepidBall.Editor
         {
             Grupo("9 Te reconoce");
             ControlEn(0, 144);
-            Cartel(0, 12.8f, 145.6f, "Engánchalo en un tronco y rodéalo", 9, "", 2, 0);
+            Ayuda(-5, 5, 145.6f, 158, 12.8f, "Engánchalo en un tronco y rodéalo", 13);
             CiervoCaza c = Caza(0, 156, 180, 2, new Rect(-4.6f, 145.6f, 9.2f, 11.6f), 146.4f); c.velocidad = 4.8f; c.segundosAviso = .7f; c.segundosEnganchado = 3.4f;
             c.estorbos.Add(Tope(TroncoDuro(-2.6f, 149), .85f, .85f, false)); c.estorbos.Add(Tope(TroncoDuro(2.6f, 153), .85f, .85f, false));
             c.abre = Barrera(0, 159.4f); c.huida = new[] { new Vector3(3, 12.8f, 159), new Vector3(7, 13.6f, 162), new Vector3(13, 12, 166) };

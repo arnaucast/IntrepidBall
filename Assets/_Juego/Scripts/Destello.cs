@@ -19,6 +19,7 @@ namespace IntrepidBall
                 Destroy(t.GetComponent<Collider>());
                 t.GetComponent<Renderer>().sharedMaterial = material;
                 t.transform.SetParent(d.transform, false);
+                t.transform.localScale = Vector3.one * 0.28f; // sin esto, el primer fotograma es una bola enorme
                 float a = i * Mathf.PI * 2f / d.rumbos.Length;
                 d.rumbos[i] = new Vector3(Mathf.Cos(a), 0.8f, Mathf.Sin(a)) * 5f;
             }

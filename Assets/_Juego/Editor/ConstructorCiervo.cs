@@ -44,13 +44,16 @@ namespace IntrepidBall.Editor
                 for (int i = 0; i < t.Length; i++) q.t.Add(t[i]);
                 return q.Guardar(nombre);
             }
-            Mesh malo = Corrupta(mErizo, "ErizoCorrupto"), maloBola = Corrupta(mErizoBola, "ErizoCorruptoBola"); var ma = new List<Enemigo>(); var sa = new List<Transform>(); const float Tam = 1.9f;
+            Mesh malo = Corrupta(mErizo, "ErizoCorrupto"), maloBola = Corrupta(mErizoBola, "ErizoCorruptoBola"), maloHerido = Corrupta(mErizoHerido, "ErizoCorruptoHerido"), maloBolaHerido = Corrupta(mErizoBolaHerido, "ErizoCorruptoBolaHerido"); var ma = new List<Enemigo>(); var sa = new List<Transform>(); const float Tam = 1.9f;
             foreach (var (x, z) in new[] { (0f, 21f), (-3.4f, 16.4f), (3.6f, 20.6f) })
             {
                 Enemigo e = CrearEnemigo(TipoEnemigo.Espino, new Vector3(x, .6f, z), .58f, malo); e.name = "Erizo corrupto"; e.zonaMin = new Vector2(-4.8f, 8.4f); e.zonaMax = new Vector2(4.8f, 22.4f);
-                e.velocidad = 1.5f; e.distanciaAviso = 30; e.vida = 3; e.herido = mErizoHerido; e.heridoRodando = mErizoBolaHerido; e.segundosAviso = .8f; e.segundosMareo = 2.2f; e.velocidadEmbestida = 7;
+                e.velocidad = 1.5f; e.distanciaAviso = 30; e.vida = 3; e.herido = maloHerido; e.heridoRodando = maloBolaHerido; e.segundosAviso = .8f; e.segundosMareo = 2.2f; e.velocidadEmbestida = 7;
                 e.rodando = Bosque.Objeto("Enroscado", e.transform, maloBola, mColor).transform;
-                Bosque.Objeto("Zarza", e.transform, Marana("MaranaCorrupto", 7, .7f, .75f, 5, "8E2E7E"), mColor, Vector3.down * .5f);
+                // La zarza va pegada a lo que gira: una sobre el lomo y dos medias que envuelven la bola.
+                Mesh zarza = Marana("MaranaCorrupto", 7, .7f, .75f, 5, "8E2E7E");
+                Bosque.Objeto("Zarza", e.visual, zarza, mColor, Vector3.up * .1f);
+                foreach (int l in new[] { 0, 180 }) { Transform z2 = Bosque.Objeto("Zarza", e.rodando, zarza, mColor).transform; z2.localRotation = Quaternion.Euler(l, l * .5f, 0); z2.localScale = new Vector3(.85f, .95f, .85f); }
                 Bosque.Objeto("Brasa", e.transform, cuadro, mNaranjaBrillo, Vector3.down * .5f).transform.localScale = Vector3.one * 3;
                 foreach (int l in new[] { -1, 1 }) { GameObject ojo = Forma(PrimitiveType.Sphere, "Ojo", Vector3.zero, Vector3.one * .13f, mRojo); ojo.transform.SetParent(e.visual, false); ojo.transform.localPosition = new Vector3(l * .16f, .52f, .5f); }
                 Mancha(e.transform, 1.9f, 1.9f, -.55f); e.transform.localScale = Vector3.one * Tam; e.transform.position = new Vector3(x, .6f * Tam, z); e.gameObject.SetActive(false); ma.Add(e);

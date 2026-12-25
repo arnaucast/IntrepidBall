@@ -426,7 +426,8 @@ namespace IntrepidBall
             }
             else if (Parte == 4) { que = "Rodéalo por última vez"; aro = 2.7f; }
             bool ayuda = false;
-            if (que != "" && libre)
+            // Mientras duerme o no te has movido, no cuenta: aún no ha empezado.
+            if (que != "" && libre && J.Empezado && caza.Estado != CiervoCaza.Fase.Dormido)
             {
                 dudas.TryGetValue(que, out float lleva);
                 dudas[que] = lleva += Time.deltaTime;
