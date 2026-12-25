@@ -15,7 +15,7 @@ namespace IntrepidBall
             d.transform.position = donde;
             for (int i = 0; i < d.rumbos.Length; i++)
             {
-                GameObject t = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                GameObject t = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 Destroy(t.GetComponent<Collider>());
                 t.GetComponent<Renderer>().sharedMaterial = material;
                 t.transform.SetParent(d.transform, false);

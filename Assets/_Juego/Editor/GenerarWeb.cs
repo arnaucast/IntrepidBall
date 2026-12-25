@@ -25,7 +25,7 @@ namespace IntrepidBall.Editor
             if (Directory.Exists(Destino)) Directory.Delete(Destino, true);
             BuildReport r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { ConstructorNivel1.Escena },
+                scenes = System.Array.FindAll(ConstructorNivel1.Escenas, File.Exists),
                 locationPathName = Destino,
                 target = BuildTarget.WebGL
             });

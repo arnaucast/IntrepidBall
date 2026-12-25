@@ -29,6 +29,13 @@ namespace IntrepidBall
             PlayerPrefs.Save();
         }
 
+        /// Por dónde ibas: ahí se abre el juego la próxima vez.
+        public static string UltimaEscena
+        {
+            get => PlayerPrefs.GetString("ultima", "");
+            set { PlayerPrefs.SetString("ultima", value); PlayerPrefs.Save(); }
+        }
+
         public static bool Tiene(string secreto) => PlayerPrefs.GetInt("secreto." + secreto, 0) == 1;
 
         public static void Conseguir(string secreto)

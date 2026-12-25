@@ -6,7 +6,19 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Juego/Escenas/Arranque.unity
+    guid: c327dcea168de974dadadd77cb04bc24
+  - enabled: 1
+    path: Assets/_Juego/Escenas/Mapa.unity
+    guid: 4394c3055275cf7408b288a059b2cc9c
+  - enabled: 1
+    path: Assets/_Juego/Escenas/Nivel00_Intro.unity
+    guid: af0147521404ef9448be7459697489ad
+  - enabled: 1
     path: Assets/_Juego/Escenas/Nivel01_Bosque.unity
     guid: f56585558e3a1f64cbd427fd282b5a5f
+  - enabled: 1
+    path: Assets/_Juego/Escenas/Nivel02_Copas.unity
+    guid: c83e72dbe36ffa7408adee13a0a897d5
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

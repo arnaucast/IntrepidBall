@@ -2,13 +2,17 @@ using UnityEngine;
 
 namespace IntrepidBall
 {
-    /// Se hunde al vencer a sus enemigos, o cuando un puzzle la abre.
+    /// Compuerta de piedra. Se hunde al vencer a sus enemigos o cuando la luz despierta todas sus llaves,
+    /// y ya no se vuelve a cerrar aunque mueras.
     public class Puerta : MonoBehaviour
     {
         public Enemigo[] enemigos = new Enemigo[0];
+        public Reactivo[] llaves = new Reactivo[0];
+        public float hunde = 3f, velocidad = 1.7f;
         public bool Abierta { get; private set; }
 
         Vector3 cerrada;
+        float espera = 0.35f;
 
         void Awake() => cerrada = transform.position;
 
@@ -16,11 +20,17 @@ namespace IntrepidBall
         {
             if (Abierta)
             {
-                transform.position = Vector3.MoveTowards(transform.position, cerrada + Vector3.down * 4f, 6f * Time.deltaTime);
+                if ((espera -= Time.deltaTime) > 0f) return;
+                Vector3 abajo = cerrada + Vector3.down * hunde;
+                Vector3 p = Vector3.MoveTowards(transform.position, abajo, velocidad * Time.deltaTime);
+                p.x = p == abajo ? cerrada.x : cerrada.x + Mathf.Sin(Time.time * 60f) * 0.025f; // tiembla mientras baja
+                transform.position = p;
+                if (cerrada.y - p.y > 1.1f) GetComponent<Collider>().enabled = false;
                 return;
             }
-            if (enemigos.Length == 0) return;
+            if (enemigos.Length + llaves.Length == 0) return;
             foreach (Enemigo e in enemigos) if (e.Vivo) return;
+            foreach (Reactivo r in llaves) if (!r.Hecho) return;
             Abrir();
         }
 
@@ -28,8 +38,7 @@ namespace IntrepidBall
         {
             if (Abierta) return;
             Abierta = true;
-            GetComponent<Collider>().enabled = false;
-            Juego.Instancia.marcador.Avisar("La puerta se abre");
+            Sonido.Tocar(Efecto.Puerta, 0.9f);
         }
     }
 }

@@ -9,7 +9,7 @@ namespace IntrepidBall
     public class CamaraCenital : MonoBehaviour
     {
         public Bola bola;
-        [Range(60f, 90f)] public float inclinacion = 83f;
+        [Range(60f, 90f)] public float inclinacion = 77f;
         [Tooltip("Más cerca = la bola crece más al saltar")]
         public float distancia = 19f;
         [Tooltip("Metros de mapa que se ven como mínimo")]
@@ -29,6 +29,24 @@ namespace IntrepidBall
         public float adelantoLateral = 0.45f;
         public float suavidadLateral = 0.28f;
 
+        [Header("Mapa")]
+        [Tooltip("0 = distancia fija. Si no, la cámara se aleja con lo que tiene que enseñar")] public float proporcion;
+
+        /// Encuadre obligado: a qué mira y cuántos metros de alto se ven.
+        public (Vector3 foco, float alto)? Toma { get; set; }
+
+        [System.NonSerialized] public float lentitudToma = 0.3f;
+
+        /// Salta al encuadre de golpe, sin recorrido.
+        public void Cortar()
+        {
+            velocidad = Vector3.zero;
+            velocidadAlto = velocidadLado = 0f;
+            alto = AltoDeseado();
+            foco = Destino();
+            Situar();
+        }
+
         Camera camara;
         Vector3 foco, velocidad;
         float alto, velocidadAlto, velocidadLado, salaHasta, ladoHasta;
@@ -44,15 +62,41 @@ namespace IntrepidBall
             Situar();
         }
 
+        /// En una escena animada la cámara mira a este punto en vez de a la bola.
+        public Vector3? Mirar { get; set; }
+
+        public Vector3 Foco => foco;
+        public float Alto => alto;
+        float vuelta = -1f, segundosVuelta;
+        Vector3 desde;
+        float hasta = 7f;
+
+        /// Al terminar recorre el nivel hacia atrás, hasta el principio.
+        public void Volver(Vector3 principio, float segundos, float metros = 7f)
+        {
+            hasta = metros;
+            desde = principio;
+            segundosVuelta = segundos;
+            vuelta = 0f;
+        }
+
         void LateUpdate()
         {
-            alto = Mathf.SmoothDamp(alto, AltoDeseado(), ref velocidadAlto, 0.35f);
+            if (vuelta >= 0f)
+            {
+                vuelta = Mathf.Min(1f, vuelta + Time.deltaTime / segundosVuelta);
+                float k = vuelta * vuelta * (3f - 2f * vuelta);
+                foco = new Vector3(Mathf.Lerp(foco.x, 0f, 0.05f), Mathf.Lerp(foco.y, 1f, 0.05f), Mathf.Lerp(desde.z, hasta, k));
+                Situar();
+                return;
+            }
+            alto = Mathf.SmoothDamp(alto, AltoDeseado(), ref velocidadAlto, Toma.HasValue ? lentitudToma : 0.35f);
             Vector3 destino = Destino();
-            float lado = Mathf.SmoothDamp(foco.x, destino.x, ref velocidadLado, suavidadLateral);
-            foco = Vector3.SmoothDamp(foco, destino, ref velocidad, EnSala ? 0.35f : suavidad);
+            float lado = Mathf.SmoothDamp(foco.x, destino.x, ref velocidadLado, Toma.HasValue ? lentitudToma : suavidadLateral);
+            foco = Vector3.SmoothDamp(foco, destino, ref velocidad, Toma.HasValue ? lentitudToma : EnSala || Mirar.HasValue && proporcion > 0f ? 0.35f : suavidad);
             // Pase lo que pase, la bola nunca se sale por los lados.
             float margen = alto * camara.aspect * 0.5f - 2f, x = bola.transform.position.x;
-            foco.x = Mathf.Clamp(lado, x - margen, x + margen);
+            foco.x = Mirar.HasValue || Toma.HasValue ? lado : Mathf.Clamp(lado, x - margen, x + margen);
             Situar();
         }
 
@@ -70,14 +114,19 @@ namespace IntrepidBall
 
         float AltoDeseado()
         {
+            if (Toma.HasValue) return Toma.Value.alto;
             float normal = Mathf.Max(altoMinimo, anchoMinimo / camara.aspect);
             return EnSala ? Mathf.Max(normal, sala.size.z, sala.size.x / camara.aspect) : normal;
         }
 
         Vector3 Destino()
         {
+            if (Toma.HasValue) return Toma.Value.foco;
+            if (Mirar.HasValue) return Mirar.Value;
             if (EnSala) return new Vector3(sala.center.x, bola.AlturaSuelo, sala.center.z);
             Vector3 p = bola.transform.position;
+            // En el mapa se queda más centrada: así se ve entera la tierra en la que estás.
+            if (proporcion > 0f) return new Vector3(p.x * 0.55f, bola.AlturaSuelo, p.z + bola.Velocidad.z * adelanto + alto * bolaAbajo);
             bool fuera = Mathf.Abs(p.x) > medioCamino || Time.time < ladoHasta;
             return new Vector3(
                 fuera ? p.x + bola.Velocidad.x * adelantoLateral : Mathf.Clamp(p.x, -0.7f, 0.7f),
@@ -86,11 +135,18 @@ namespace IntrepidBall
                 p.z + bola.Velocidad.z * adelanto + alto * bolaAbajo);
         }
 
+        float temblor;
+        /// Sacudida breve: algo grande ha caído cerca.
+        public void Temblar(float metros) => temblor = Mathf.Max(temblor, metros);
+
         void Situar()
         {
-            camara.fieldOfView = 2f * Mathf.Atan(alto * 0.5f / distancia) * Mathf.Rad2Deg;
+            float lejos = proporcion > 0f ? alto * proporcion : distancia;
+            camara.fieldOfView = 2f * Mathf.Atan(alto * 0.5f / lejos) * Mathf.Rad2Deg;
             Quaternion giro = Quaternion.Euler(inclinacion, 0f, 0f);
-            transform.SetPositionAndRotation(foco - giro * Vector3.forward * distancia, giro);
+            temblor = Mathf.MoveTowards(temblor, 0f, Time.deltaTime * 0.9f);
+            Vector3 t = new Vector3(Mathf.PerlinNoise(Time.time * 22f, 0f) - 0.5f, 0f, Mathf.PerlinNoise(0f, Time.time * 22f) - 0.5f) * temblor;
+            transform.SetPositionAndRotation(foco + t - giro * Vector3.forward * lejos, giro);
         }
     }
 }

@@ -53,12 +53,20 @@ namespace IntrepidBall
             else Pc();
         }
 
-        void Aplicar(Vector2 direccion, bool saltar)
+        void Aplicar(Vector2 direccion, bool saltar, bool mantener)
         {
+            bola.Planear = mantener;
+            if (Juego.Instancia.EnEscena) return; // manda la escena
+            if (Juego.Instancia.mapa != null)
+            {
+                Vector2? m = Juego.Instancia.mapa.Mandar(direccion);
+                if (!m.HasValue) return; // va sola
+                direccion = m.Value;
+            }
             if (Juego.Instancia.Terminado)
             {
                 bola.Direccion = Vector2.zero;
-                if (saltar && Juego.Instancia.PuedeRepetir) Juego.Instancia.Reiniciar();
+                if (saltar && Juego.Instancia.PuedeRepetir) Juego.Instancia.Seguir();
                 return;
             }
             bola.Direccion = direccion;
@@ -77,10 +85,16 @@ namespace IntrepidBall
                 if (t.sKey.isPressed || t.downArrowKey.isPressed) d.y -= 1f;
                 if (t.dKey.isPressed || t.rightArrowKey.isPressed) d.x += 1f;
                 if (t.aKey.isPressed || t.leftArrowKey.isPressed) d.x -= 1f;
+                if (t.mKey.wasPressedThisFrame) Juego.Instancia.marcador.CambiarSonido();
                 if (t.rKey.wasPressedThisFrame) { Juego.Instancia.Reiniciar(); return; }
+                if (t.escapeKey.wasPressedThisFrame && Juego.Instancia.introduccion != null) { Juego.Instancia.introduccion.Saltar(); return; }
+                if (t.escapeKey.wasPressedThisFrame && Juego.Instancia.mapa == null) { Juego.Instancia.Ir(Progreso.EscenaMapa); return; }
+                if (Juego.Instancia.mapa != null && (t.enterKey.wasPressedThisFrame || t.spaceKey.wasPressedThisFrame) && Juego.Instancia.mapa.Jugar()) return;
             }
-            Aplicar(d, (t != null && t.spaceKey.wasPressedThisFrame) ||
-                       (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame));
+            bool clic = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+            if (clic && Juego.Instancia.marcador.Pulsar(Mouse.current.position.ReadValue())) return;
+            Aplicar(d, clic || (t != null && t.spaceKey.wasPressedThisFrame),
+                Mouse.current != null && Mouse.current.leftButton.isPressed || t != null && t.spaceKey.isPressed);
         }
 
         // ---------- Móvil ----------
@@ -96,17 +110,20 @@ namespace IntrepidBall
                 Juego.Instancia.marcador.Avisar("Arrastra el dedo para rodar. Toca para saltar", 5f);
             }
 
-            bool saltar = false;
+            bool saltar = false, mantener = false;
             Vector2 arrastre = Vector2.zero;
             if (Touchscreen.current != null)
                 foreach (TouchControl toque in Touchscreen.current.touches)
                 {
                     int id = toque.touchId.ReadValue();
+                    // Mantener: con el móvil inclinado vale cualquier dedo; arrastrando, el segundo.
+                    if (toque.press.isPressed && (inclinar || dedo >= 0 && id != dedo)) mantener = true;
                     Vector2 pos = toque.position.ReadValue();
                     if (toque.press.wasPressedThisFrame)
                     {
                         Marcador m = Juego.Instancia.marcador;
-                        if (m.TocaReiniciar(pos)) { Juego.Instancia.Reiniciar(); return; }
+                        bool espera = !inclinar && Juego.Instancia.mapa != null && !Juego.Instancia.mapa.EsBoton(pos) && !m.TocaSonido(pos);
+                        if (!espera && m.Pulsar(pos)) return;
                         if (m.TocaCentrar(pos)) { calibrado = false; tiempoQuieto = 0f; continue; }
                         if (inclinar || dedo >= 0 || Juego.Instancia.Terminado) saltar = true; // con el dedo, el segundo salta
                         else
@@ -130,13 +147,13 @@ namespace IntrepidBall
                         }
                         else
                         {
-                            if (!dedoArrastra && Time.unscaledTime - dedoDesde < 0.3f) saltar = true; // toque corto
+                            if (!dedoArrastra && Time.unscaledTime - dedoDesde < 0.3f) saltar = Juego.Instancia.mapa == null || !Juego.Instancia.marcador.Pulsar(pos); // toque corto
                             dedo = -1;
                         }
                     }
                 }
 
-            Aplicar(inclinar ? Inclinacion() : arrastre, saltar);
+            Aplicar(inclinar ? Inclinacion() : arrastre, saltar, mantener);
         }
 
         /// Mide cuánto te has apartado de la postura con la que sujetabas el móvil al calibrar.

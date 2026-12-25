@@ -20,6 +20,12 @@ namespace IntrepidBall
         [Tooltip("Si pulsas un poco antes de tocar el suelo, el salto se guarda este tiempo")]
         public float margenPulsacion = 0.12f;
 
+        [Header("Planear con la hoja")]
+        [Tooltip("Metros por segundo que baja mientras planea")] public float caidaPlaneando = 1.8f;
+        public float velocidadPlaneando = 8f;
+        [Tooltip("Segundos apoyada en el suelo para que la hoja vuelva a brotar")] public float segundosBrote = 0.35f;
+        [Tooltip("La hoja que se abre debajo de la bola. Sin ella no se puede planear")] public Transform hoja;
+
         [Header("Piezas")]
         public Transform visual;
         public Transform sombra;
@@ -35,20 +41,61 @@ namespace IntrepidBall
         /// Dirección pedida por el jugador, de -1 a 1 en cada eje.
         public Vector2 Direccion { get; set; }
         public bool EnSuelo { get; private set; }
+        /// Lo que pisa ahora mismo, y a qué velocidad rueda respecto a ello.
+        public Collider Pisado => EnSuelo ? pisado : null;
+        public float Rodando => anclada || !enabled ? 0f : new Vector2(cuerpo.linearVelocity.x - arrastre.x, cuerpo.linearVelocity.z - arrastre.z).magnitude;
         public Vector3 Velocidad => cuerpo.linearVelocity;
         /// Altura del último suelo que pisó.
         public float AlturaSuelo { get; private set; }
+
+        /// Botón de salto mantenido: abre la hoja al empezar a caer.
+        public bool Planear { get; set; }
+        public bool Planeando { get; private set; }
+        public bool TieneHoja { get; private set; }
+
+        /// Recoges una hoja: a partir de ahora puedes planear.
+        public void DarHoja()
+        {
+            TieneHoja = conoceHoja = true;
+            brote = 0f;
+        }
+
+        /// Las zarzas rompen la hoja. Vuelve a brotar al apoyarte en madera, o coges otra al vuelo.
+        public void RomperHoja()
+        {
+            if (!TieneHoja) return;
+            TieneHoja = Planeando = false;
+            // Un pequeño tirón hacia arriba: da tiempo a ver la siguiente hoja y alcanzarla.
+            Vector3 v = cuerpo.linearVelocity;
+            if (!EnSuelo) cuerpo.linearVelocity = new Vector3(v.x, 3f, v.z);
+            brote = 0f;
+            Sonido.Tocar(Efecto.Rasgar, 0.9f);
+            Destello.Crear(transform.position, hoja.GetComponentInChildren<Renderer>(true).sharedMaterial);
+        }
+
+        /// Corriente de aire: con la hoja abierta sube a esta velocidad.
+        public void Elevar(float velocidad) => elevar = Mathf.Max(elevar, velocidad);
+
+        bool conoceHoja;
+        float brote, elevar, abierta;
 
         Rigidbody cuerpo;
         float tiempoEnAire, esperaSalto, sinSuelo, sinControl, tam = 1f;
         Vector3 escalaSombra, escalaEscudo;
         bool rebotando;
+        Collider pisado;
+        Tronco tronco;
+        Vector3 arrastre, ancla; // velocidad de lo que te lleva, y el punto donde te has parado encima
+        bool anclada;
+        Vector3 corriente;
+        float velocidadCaida;
 
         void Awake()
         {
             cuerpo = GetComponent<Rigidbody>();
             escalaSombra = sombra.localScale;
             escalaEscudo = escudo.localScale;
+            if (hoja != null) hoja.localScale = Vector3.zero;
         }
 
         public void PedirSalto() => esperaSalto = margenPulsacion;
@@ -73,11 +120,30 @@ namespace IntrepidBall
             sinSuelo = 0.1f;
         }
 
+        /// Agua que arrastra o hiedra que frena: velocidad que se suma mientras estés dentro.
+        public void Arrastrar(Vector3 velocidad) => corriente = velocidad;
+
+        /// Deja de responder y se queda flotando con esta velocidad (se hunde, se apaga...).
+        public void Soltar(Vector3 velocidad)
+        {
+            enabled = false;
+            cuerpo.linearVelocity = velocidad;
+        }
+
         public void Colocar(Vector3 posicion)
         {
+            enabled = true;
+            corriente = Vector3.zero;
+            elevar = 0f;
+            TieneHoja = conoceHoja;
+            AlturaSuelo = posicion.y - Radio;
             cuerpo.linearVelocity = Vector3.zero;
             cuerpo.position = posicion;
             transform.position = posicion;
+            arrastre = Vector3.zero;
+            pisado = null;
+            tronco = null;
+            anclada = false;
             esperaSalto = 0f;
             if (estela != null) estela.Clear();
         }
@@ -89,46 +155,111 @@ namespace IntrepidBall
             sinControl -= dt;
             esperaSalto -= dt;
 
-            EnSuelo = sinSuelo <= 0f && Physics.SphereCast(transform.position, Radio * 0.8f, Vector3.down,
-                out _, Radio * 0.2f + 0.08f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            bool volaba = !EnSuelo;
+            float caida = velocidadCaida;
+            bool toca = Physics.SphereCast(transform.position, Radio * 0.8f, Vector3.down, out RaycastHit piso,
+                Radio * 0.2f + 0.08f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            EnSuelo = toca && sinSuelo <= 0f;
             if (EnSuelo) rebotando = false;
+            if (EnSuelo && piso.collider != pisado)
+            {
+                pisado = piso.collider;
+                tronco = pisado.GetComponentInParent<Tronco>();
+            }
+            if (EnSuelo && volaba && caida < -3f) Sonido.Caer(pisado, -caida);
+            // Encima de un tronco, rodar se cuenta respecto a él: si no haces nada, te lleva.
+            // En el aire se conserva ese impulso: si saltas en la balsa, caes en la balsa.
+            bool quieta = Direccion.sqrMagnitude < 0.01f;
+            if (EnSuelo)
+            {
+                arrastre = Vector3.zero;
+                if (tronco != null)
+                {
+                    tronco.Pisar(cuerpo.position);
+                    arrastre = tronco.VelocidadEn(cuerpo.position);
+                }
+            }
+            Vector3 suelta = cuerpo.linearVelocity - arrastre;
+            suelta.y = 0f;
+            if (!EnSuelo || tronco == null || !quieta || corriente != Vector3.zero
+                || anclada && (tronco.AMundo(ancla) - cuerpo.position).sqrMagnitude > 0.16f) anclada = false;
+            else if (!anclada && suelta.sqrMagnitude < 0.25f)
+            {
+                anclada = true;
+                ancla = tronco.ALocal(cuerpo.position);
+            }
             tiempoEnAire = EnSuelo ? 0f : tiempoEnAire + dt;
 
             Vector3 v = cuerpo.linearVelocity;
+            if (conoceHoja && !TieneHoja && EnSuelo && (brote += dt) > segundosBrote) TieneHoja = true;
+            bool abre = TieneHoja && Planear && !EnSuelo && sinSuelo <= 0f && v.y < Mathf.Max(0.8f, elevar + 0.5f);
+            if (abre && !Planeando) Sonido.Tocar(Efecto.Planear, 0.5f, Random.Range(0.94f, 1.06f));
+            Planeando = abre;
             if (sinControl <= 0f)
             {
-                Vector2 pedido = Vector2.ClampMagnitude(Direccion, 1f) * velocidadMaxima;
+                Vector2 pedido = Vector2.ClampMagnitude(Direccion, 1f) * (Planeando ? velocidadPlaneando : velocidadMaxima);
                 float cambio = pedido.sqrMagnitude > 0.01f ? aceleracion : frenado;
+                pedido += new Vector2(arrastre.x + corriente.x, arrastre.z + corriente.z);
+                if (anclada)
+                {
+                    Vector3 d = tronco.AMundo(ancla) - cuerpo.position;
+                    pedido += new Vector2(d.x, d.z) * 8f;
+                }
                 if (!EnSuelo) cambio *= controlEnElAire;
                 Vector2 plano = Vector2.MoveTowards(new Vector2(v.x, v.z), pedido, cambio * dt);
                 v.x = plano.x;
                 v.z = plano.y;
             }
 
-            v.y -= gravedad * dt;
+            // Con la hoja abierta baja despacio; dentro de una corriente, sube.
+            if (Planeando) v.y = Mathf.MoveTowards(v.y, elevar > 0f ? elevar : -caidaPlaneando, (elevar > 0f ? 22f : 48f) * dt);
+            else v.y -= gravedad * dt;
             if (esperaSalto > 0f && tiempoEnAire <= margenBorde)
             {
                 v.y = Mathf.Sqrt(2f * gravedad * alturaSalto);
                 esperaSalto = 0f;
                 sinSuelo = 0.1f;
                 tiempoEnAire = 1f;
+                Sonido.Tocar(Efecto.Salto, 0.5f, Random.Range(0.95f, 1.08f));
             }
             cuerpo.linearVelocity = v;
+            velocidadCaida = v.y;
+            corriente = Vector3.zero;
+            elevar = 0f;
+        }
+
+        /// La bola va subida en la hoja: se ve entera, y la hoja se inclina hacia donde vas.
+        void MoverHoja(Vector3 v)
+        {
+            abierta = Mathf.MoveTowards(abierta, Planeando ? 1f : 0f, Time.deltaTime * 7f);
+            hoja.gameObject.SetActive(abierta > 0f);
+            if (abierta <= 0f) return;
+            hoja.localScale = new Vector3(abierta, abierta, 0.4f + 0.6f * abierta) * (0.35f + 0.65f * tam);
+            hoja.localPosition = Vector3.down * (0.42f * tam);
+            v.y = 0f;
+            Quaternion rumbo = v.sqrMagnitude > 1f ? Quaternion.LookRotation(v) : Quaternion.Euler(0f, hoja.eulerAngles.y, 0f);
+            Quaternion ladeo = Quaternion.Euler(v.z * 2.2f, 0f, -v.x * 2.8f + Mathf.Sin(Time.time * 5f) * 3f);
+            hoja.rotation = Quaternion.Slerp(hoja.rotation, ladeo * rumbo, 1f - Mathf.Exp(-9f * Time.deltaTime));
         }
 
         void LateUpdate()
         {
             // La forma visible rueda aparte: así una skin puede tener cualquier forma sin cambiar el choque.
-            Vector3 v = cuerpo.linearVelocity;
+            // Solo rueda lo que se mueve respecto a lo que pisa: parada en un tronco, no gira.
+            Vector3 v = cuerpo.linearVelocity - arrastre;
             var plano = new Vector3(v.x, 0f, v.z);
-            if (plano.sqrMagnitude > 0.001f)
+            if (plano.sqrMagnitude > 0.001f && !anclada && !Planeando)
                 visual.Rotate(Vector3.Cross(Vector3.up, plano.normalized),
                     plano.magnitude * Time.deltaTime / Radio * Mathf.Rad2Deg, Space.World);
+
+            if (hoja != null) MoverHoja(v);
 
             // Marca justo debajo: encoge cuando la bola sube.
             bool hay = Physics.Raycast(transform.position, Vector3.down, out RaycastHit suelo, 30f,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             if (hay && EnSuelo) AlturaSuelo = suelo.point.y;
+            // En un vuelo largo la cámara baja contigo.
+            else if (Planeando) AlturaSuelo = Mathf.Min(AlturaSuelo, transform.position.y - Radio);
             float subida = Mathf.Max(0f, transform.position.y - Radio - AlturaSuelo);
             sombra.gameObject.SetActive(hay);
             sombra.position = suelo.point + Vector3.up * 0.03f;

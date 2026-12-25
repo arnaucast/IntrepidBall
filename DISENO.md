@@ -11,6 +11,7 @@ Una bola vista desde arriba que se mueve inclinando el móvil. **Tu cuerpo es el
 | Moverse | Inclinar (o arrastrar el dedo si no hay sensor) | WASD o flechas |
 | Salto pequeño | Tocar la pantalla | Clic o espacio |
 | Salto grande | Saltadores y enemigos que se pueden pisar | Igual |
+| Planear (con la hoja) | Saltar y mantener el dedo | Saltar y mantener espacio o clic |
 
 ## Cámara y pantalla
 - Vista casi totalmente cenital **[Decidido]**. La bola se acerca a la cámara al subir **[Decidido]**.
@@ -23,19 +24,72 @@ Una bola vista desde arriba que se mueve inclinando el móvil. **Tu cuerpo es el
 - Si se gira el móvil, el juego se pausa y pide volver a ponerlo en vertical (iPhone no permite bloquear el giro en una web).
 - Un aro marca dónde caerá la bola: blanco, suelo; azul, enemigo que se puede pisar; rojo, vacío.
 
-## Mundos [Propuesta]
-Cinco mundos de dos niveles: 10 niveles, 10 gemas. El segundo nivel de cada mundo acaba en jefe. Detrás de la puerta está el sexto mundo.
+## Hilo conductor [Decidido]
+El **Gran Árbol** reparte la luz a cinco tierras por cinco raíces. Algo que viene de la lava, bajo sus raíces, las está apagando y enferma al guardián de cada tierra. La introducción lo enseña sin texto: la cámara sube, la luz recorre las cinco raíces y las tierras se apagan una a una hasta la del ciervo. Cada mundo cura una raíz; el menú es el propio Árbol. Así ningún mundo aparece de golpe: siempre se llega siguiendo una raíz.
 
-| Mundo | Novedad | Enemigos nuevos | Puzzle | Jefe |
-|---|---|---|---|---|
-| 1. Bosque | Salto, saltadores, esfera | Saltón, Espino, Flotador | Placas en orden | Rana de luz |
-| 2. Nieve | Hielo que resbala, bola gigante | Lanzador que se destruye con sus propios disparos | Empujar bolas de nieve | Gólem de hielo |
-| 3. Desierto | Arena que frena, plataformas que se hunden | Serpiente que se entierra | Espejos y rayos de luz | Serpiente gigante |
-| 4. Río y ruinas | Toboganes, corrientes, gran salto a cámara lenta | Enemigos por fases | Compuertas y nivel del agua | Guardián de las compuertas |
-| 5. Ciudad de cristal | Esferas de varios colores, láseres | Enemigos que exigen un color | Combinar colores | Torre de láseres |
-| 6. Lava (secreto) | Todo mezclado | Versiones de fuego | Todos los anteriores | Jefe final |
+- Cada mundo: **tres niveles y el cuarto es el jefe**. El jefe es el guardián enfermo: no se le mata, se le libera.
+- 15 gemas, una por nivel normal. La puerta de la lava se abre con 10.
+
+| Mundo | Novedad | Guardián |
+|---|---|---|
+| 1. Bosque | Esfera de luz, hoja, savia | Ciervo [Decidido] |
+| 2. Nieve | Hielo que resbala, bola gigante | Por decidir |
+| 3. Desierto | Arena que frena y se hunde | Por decidir |
+| 4. Río y ruinas | Corrientes, compuertas | Por decidir |
+| 5. Ciudad de cristal | Colores y láseres | Por decidir |
+| 6. Lava (secreto) | Todo mezclado | El origen del mal |
+
+## Mundo 1: el bosque [Decidido]
+| Parte | Idea | El ciervo |
+|---|---|---|
+| Introducción | Paseo con el ciervo hasta el Gran Árbol. La zarza ataca y él te lanza lejos para salvarte | Sano; queda atrapado |
+| Nivel 1 | La esfera de luz | Cojea, te reconoce y te abre un paso |
+| Nivel 2, las copas | La hoja: saltar y mantener para planear | Medio cubierto; te persigue y derriba árboles, pero duda |
+| Nivel 3 (por hacer) | La savia | Solo un ojo limpio; te da caza |
+| Nivel 4 (por hacer) | El jefe | Lo liberas de las zarzas |
+
+La introducción sale solo la primera vez, no cuenta para ningún tiempo, no lleva texto, se puede saltar y se puede volver a ver desde el final de un nivel. Terminar el nivel 1 despierta solo una parte del bosque.
+
+**Los cuatro pasos de la hoja:** ramas debajo que te recogen; corrientes de aire; zarzas que rompen la hoja y obligan a alcanzar otra en el aire; el gran vuelo mientras el ciervo derriba árboles.
+
+## Filosofía de diseño [Decidido]
+Las dos claves, que mandan sobre todo lo demás:
+1. **Un solo concepto o habilidad por nivel.** Todo el nivel gira en torno a él.
+2. **Cuatro pasos** (Hayashida, Super Mario 3D Land): enseñar sin peligro, complicar, dar un giro y hacer que el jugador lo demuestre.
+
+También cuentan:
+- **Divertirse es aprender** (Koster): cada tramo da un uso nuevo a la habilidad. Si un tramo no enseña ni pide nada nuevo, se quita o se cambia.
+- **Tensión y descanso** (Schell): buen comienzo, picos con respiros en medio y un gran final.
+- **Difícil pero amable** (Celeste): márgenes un poco a favor del jugador, sin que se note.
+- **Guiar sin decirlo** (guía de Unity): luz, contraste y forma del camino antes que textos.
+- **Morir no rompe la inmersión** (Inside): reaparecer es rápido y la música no se corta.
+- **La música sale del lugar** (Ori): los instrumentos suenan a los materiales de cada mundo.
+
+**Prueba para cada nivel nuevo, antes de construirlo:** se dice su idea en una frase y se señala qué tramo hace cada uno de los cuatro pasos. Si no se puede, el diseño no está listo.
+
+## Una idea por nivel [Decidido]
+Cada nivel gira alrededor de **una sola idea exacta**, como en Mario, y casi siempre es una **capacidad** nueva. Todo lo del nivel (enemigos, trampas, secreto, final) la usa de una forma distinta, en cuatro pasos: se enseña sin peligro, se complica, da un giro y se pone a prueba. Si algo no tiene que ver con la idea, sobra.
+
+**Nivel 1 [Decidido]: la esfera de luz.** El desarrollo «Lleva la luz» quedó aprobado por Arnau en el mapa interactivo: reunir chispas, nacer la luz en el altar, romper el cristal, defenderse, encender runas, alumbrarse en la balsa, dormir los espinos y despertar el bosque.
+
+### Capacidades para los demás mundos [Propuesta]
+Ideas por repartir, tres por mundo. Todas se usan con lo que ya hay: inclinar y tocar.
+
+| Mundo | Ideas |
+|---|---|
+| Nieve | Crecer al rodar como bola de nieve; patinar: la velocidad te protege |
+| Desierto | Bola de hierro que pesa; enterrarse bajo la arena |
+| Ruinas | Imán que se pega al metal; gancho para balancearse |
+| Cristal | Eco que repite lo que hiciste; cambiar de color |
+| Lava | Ninguna nueva: todas las anteriores, de dos en dos |
 
 ## Reglas de cada nivel
+- El guardado es automático e invisible: nada en el suelo ni en pantalla lo anuncia. **[Decidido]**
+- Todo integrado en el lugar: ninguna zona de trampas aparte ni suelos rectangulares. Las trampas nacen del propio escenario y se anuncian antes sin hacer daño. **[Decidido]**
+- Ninguna pared invisible: los bordes son siempre algo real que se ve antes de tocarlo. **[Decidido]**
+- Agua clara con piedras: se pisa. Agua oscura con espuma: hunde. Igual en todos los niveles. **[Decidido]**
+- Cada superficie suena distinta al rodar y al caer (tierra, piedra, madera, agua) y cada zona tiene su propio ambiente. En la cueva hay eco; donde manda el peligro, los pájaros callan. **[Decidido]**
+- Tono adulto en música y sonido: grave, antiguo, sin melodías alegres ni efectos de dibujos animados. **[Decidido]**
 - Recorrido de salida a meta, con puntos de reaparición y vidas ilimitadas; el reloj no se para.
 - Escudo de un golpe. Sin escudo, el siguiente impacto te devuelve al último punto.
 - Puertas que se abren al vencer a los enemigos de la zona o al resolver un puzzle.
@@ -44,11 +98,21 @@ Cinco mundos de dos niveles: 10 niveles, 10 gemas. El segundo nivel de cada mund
 - **Una gema** y **una skin secreta** por nivel.
 - **Fantasma** de tu mejor partida. Récords separados para móvil y PC, guardados en el dispositivo.
 
-## Las 10 gemas [Decidido]
+## Las gemas [Decidido]
 Encontrar la ruta oculta no basta: siempre lleva a un reto difícil. Al conseguirla, queda guardada.
 
 ## Menú principal [Decidido]
-Una estructura con 10 huecos para las gemas y, en el centro, una puerta circular partida en dos. Por la rendija se intuye un mundo de lava. Con cada gema se enciende un hueco; con las 10, la puerta se abre.
+El menú es un mapa 3D: el Gran Árbol, cinco raíces y una tierra al final de cada una. La bola rueda por él como en los niveles.
+
+- **Dos formas de moverse:** inclinar para rodar libre, o tocar una parada y la bola va sola por el camino. Parada en un nivel, el pulso de la mano no la mueve. Tocar otra vez la parada, o "Jugar", entra.
+- **Se ve la mejora:** la tierra dormida es gris y está cerrada con zarzas. Al abrirse recupera color con cada nivel, y al liberar al guardián su raíz se vuelve dorada, florece su rama del Árbol y se retiran las zarzas de la siguiente.
+- **Las gemas:** cada nivel normal tiene al lado su hueco, vacío o encendido. Al volver con una, vuela por la raíz hasta la puerta, que tiembla y dice cuántas faltan. Arriba siempre se ve la cuenta sobre 10.
+- **Flujo:** la primera vez, introducción y nivel 1. Después el juego se abre en el mapa, y todo nivel termina en él.
+
+La puerta está en el centro de la plaza: una puerta circular partida en dos. Por la rendija se intuye un mundo de lava. Con cada gema se enciende un hueco; con las 10, la puerta se abre.
+
+### La sexta raíz [Propuesta]
+Detrás de la puerta hay una tierra olvidada, la del fuego: su raíz se cortó y por eso enfermó a las demás. No se destruye, se vuelve a unir. Tres niveles de lava que mezclan lo aprendido y su jefe. Con las 15 gemas, una skin especial.
 
 ## Colección de skins [Decidido]
 Todas en una sola pantalla con secciones. Las no conseguidas se ven en silueta, con una pista. Una skin puede cambiar la forma de la bola (agujeros, jaula, anillos), pero **nunca su tamaño de choque**, para que los récords sean justos.
@@ -72,9 +136,9 @@ Todas en una sola pantalla con secciones. Las no conseguidas se ven en silueta, 
 Minijuegos, multijugador, cofres y monedas.
 
 ## Orden de trabajo
-1. Nivel 1 con formas simples en PC.
-2. Inclinación y prueba en móvil real.
-3. Ajustar la jugabilidad.
-4. Menú, colección de skins y guardado completo.
-5. Aspecto definitivo del bosque y segundo nivel con jefe.
+1. Introducción, mapa, nivel 1 y nivel 2 del bosque (hechos; falta probarlos en móvil real).
+2. Ajustar la jugabilidad.
+3. Niveles 3 y 4 del bosque.
+4. Rendimiento en móviles modestos (aplazado por Arnau).
+5. La puerta y la sexta raíz, colección de skins y guardado completo.
 6. Resto de mundos.

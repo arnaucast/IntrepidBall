@@ -11,11 +11,14 @@ namespace IntrepidBall
         public Material enSuelo, enEnemigo, enVacio;
 
         const float Paso = 0.04f;
-        const int Pasos = 50;
+        const int Pasos = 80;
+        float enAire;
 
         void LateUpdate()
         {
-            bool ver = !bola.EnSuelo && !Juego.Instancia.Terminado;
+            // Un instante de margen: el balanceo de la balsa no cuenta como salto.
+            enAire = bola.EnSuelo ? 0f : enAire + Time.deltaTime;
+            bool ver = enAire > 0.07f && !Juego.Instancia.Terminado;
             aro.enabled = ver;
             if (!ver) return;
 
@@ -23,7 +26,8 @@ namespace IntrepidBall
             Vector3 vacio = p;
             for (int i = 0; i < Pasos; i++)
             {
-                v.y -= bola.gravedad * Paso;
+                if (bola.Planeando) v.y = -bola.caidaPlaneando;
+                else v.y -= bola.gravedad * Paso;
                 Vector3 q = p + v * Paso;
                 if (v.y < 0f)
                 {

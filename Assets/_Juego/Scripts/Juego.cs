@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -16,6 +17,15 @@ namespace IntrepidBall
         public CamaraCenital camara;
         public EsferaLuz esfera;
         public GameObject escudoVisual;
+        public Ambiente ambiente;
+        [Tooltip("Donde se posa la luz al terminar")] public Transform altarFinal;
+        [Tooltip("Lo que tarda la cámara en volver al principio")] public float segundosVuelta = 5.5f;
+
+        [Tooltip("Escena que viene después. Vacío = todavía no hay")] public string siguiente = "";
+        [Tooltip("Metros hasta donde despierta el bosque al terminar")] public float despiertaHasta = 7f;
+        [Tooltip("Lo que hace el ciervo al terminar, si aparece")] public CiervoGuion ciervoFinal;
+        [Tooltip("Solo en la introducción")] public Introduccion introduccion;
+        [Tooltip("Solo en el menú")] public Mapa mapa;
 
         [Header("Tiempos objetivo (segundos)")]
         public float tiempoEstrella = 75f;
@@ -24,9 +34,13 @@ namespace IntrepidBall
         [Header("Golpes")]
         public float alturaMuerte = -5f;
         public float segundosInvulnerable = 1.2f;
+        [Tooltip("El escudo vuelve solo pasado este tiempo. 0 = no vuelve")] public float segundosEscudo = 8f;
 
         public bool Empezado { get; private set; }
         public bool Terminado { get; private set; }
+        public bool Muriendo { get; private set; }
+        /// Durante una escena animada la bola no obedece y no pasa el tiempo.
+        public bool EnEscena { get; set; }
         public float Tiempo { get; private set; }
         public int Luces { get; private set; }
         public int LucesTotales { get; private set; }
@@ -36,7 +50,7 @@ namespace IntrepidBall
         public bool PuedeRepetir => Terminado && Time.time > finEn + 0.8f;
 
         Vector3 reaparicion;
-        float invulnerableHasta, finEn;
+        float invulnerableHasta, finEn, escudoVuelve;
         bool girado;
 
         void Awake()
@@ -50,6 +64,7 @@ namespace IntrepidBall
         {
             foreach (Coleccionable c in FindObjectsByType<Coleccionable>(FindObjectsInactive.Include))
                 if (c.tipo == TipoColeccionable.Luz) LucesTotales++;
+            if (introduccion == null && mapa == null) Guardado.UltimaEscena = SceneManager.GetActiveScene().name;
         }
 
         void Update()
@@ -59,15 +74,17 @@ namespace IntrepidBall
                 girado = !girado;
                 Time.timeScale = girado ? 0f : 1f;
             }
-            if (Terminado) return;
+            if (Terminado || Muriendo || EnEscena) return;
             if (!Empezado && bola.Direccion.sqrMagnitude > 0.01f) Empezado = true;
             if (Empezado) Tiempo += Time.deltaTime;
 
             if (bola.transform.position.y < alturaMuerte)
             {
                 Fallos++;
-                Reaparecer("¡Te has caído!");
+                Reaparecer(Vector3.down * 9f);
             }
+
+            if (!Escudo && segundosEscudo > 0f && Time.time > escudoVuelve) RecuperarEscudo();
 
             bool parpadeo = Time.time < invulnerableHasta && Mathf.Repeat(Time.time * 10f, 1f) > 0.5f;
             escudoVisual.SetActive(Escudo);
@@ -76,39 +93,63 @@ namespace IntrepidBall
 
         public void Golpe(Vector3 desde)
         {
-            if (Terminado || Time.time < invulnerableHasta) return;
+            if (Terminado || Muriendo || EnEscena || Time.time < invulnerableHasta) return;
+            // Volando, la hoja se lleva el golpe.
+            if (bola.Planeando) { bola.RomperHoja(); invulnerableHasta = Time.time + 0.5f; return; }
             Fallos++;
             if (!Escudo)
             {
-                Reaparecer("¡Golpe! Vuelves al último punto");
+                Sonido.Tocar(Efecto.Golpe);
+                Destello.Crear(bola.transform.position, bola.visual.GetComponentInChildren<Renderer>().sharedMaterial);
+                bola.visual.gameObject.SetActive(false);
+                Reaparecer(Vector3.zero);
                 return;
             }
             Escudo = false;
+            escudoVuelve = Time.time + segundosEscudo;
+            Sonido.Tocar(Efecto.Golpe);
             invulnerableHasta = Time.time + segundosInvulnerable;
             Vector3 fuera = bola.transform.position - desde;
             fuera.y = 0f;
             fuera = fuera.sqrMagnitude > 0.01f ? fuera.normalized : Vector3.back;
             bola.Empujar(fuera * 8f + Vector3.up * 4f);
-            marcador.Avisar("Has perdido el escudo");
         }
 
-        void Reaparecer(string aviso)
+        public void AlAgua()
         {
+            if (Terminado || Muriendo) return;
+            Fallos++;
+            Sonido.Tocar(Efecto.Agua, 0.9f);
+            Reaparecer(Vector3.down * 1.6f); // se hunde despacio
+        }
+
+        void Reaparecer(Vector3 deriva) => StartCoroutine(Renacer(deriva));
+
+        /// Menos de un segundo, sin textos y sin cortar la música.
+        IEnumerator Renacer(Vector3 deriva)
+        {
+            Muriendo = true;
+            bola.Soltar(deriva);
+            yield return new WaitForSeconds(0.55f);
             Escudo = true;
             invulnerableHasta = Time.time + segundosInvulnerable;
             bola.Colocar(reaparicion);
-            marcador.Avisar(aviso);
+            Sonido.Tocar(Efecto.Runa, 0.3f, 0.8f);
+            Muriendo = false;
         }
 
         public void PuntoDeControl(Vector3 posicion) => reaparicion = posicion;
 
-        public void SumarLuz() => Luces++;
+        public void SumarLuz()
+        {
+            Luces++;
+            Sonido.Tocar(Efecto.Luz, 0.5f, 1f + Luces % 5 * 0.06f);
+        }
 
         public bool RecuperarEscudo()
         {
             if (Escudo) return false;
             Escudo = true;
-            marcador.Avisar("Escudo recuperado");
             return true;
         }
 
@@ -116,7 +157,7 @@ namespace IntrepidBall
         {
             if (Terminado) return;
             Terminado = true;
-            finEn = Time.time;
+            finEn = 1e9f;
 
             int estrellas = 0;
             if (Tiempo <= tiempoEstrella) estrellas |= 1;
@@ -128,9 +169,48 @@ namespace IntrepidBall
             float anterior = Guardado.Record(idNivel);
             bool nuevo = anterior <= 0f || Tiempo < anterior;
             if (nuevo) Guardado.GuardarRecord(idNivel, Tiempo, GetComponent<Fantasma>().Exportar());
+            StartCoroutine(Despertar(estrellas, anterior, nuevo));
+        }
+
+        /// Silencio, la luz se posa en el mosaico y el bosque se enciende de vuelta hasta el principio.
+        IEnumerator Despertar(int estrellas, float anterior, bool nuevo)
+        {
+            bola.Soltar(Vector3.zero);
+            Sonido.Callar();
+            esfera.Encender(false, altarFinal);
+            yield return new WaitForSeconds(1.1f);
+            Sonido.Tocar(Efecto.Meta, 0.9f);
+            foreach (Trampa t in FindObjectsByType<Trampa>()) t.Retirar();
+            Veta[] vetas = FindObjectsByType<Veta>();
+            if (ciervoFinal != null) yield return ciervoFinal.Despedida();
+            camara.Volver(bola.transform.position, segundosVuelta, despiertaHasta);
+            for (float t = 0f; t < segundosVuelta; t += Time.deltaTime)
+            {
+                foreach (Veta v in vetas) if (v.transform.position.z > camara.Foco.z - 9f) v.Encender(1.9f);
+                yield return null;
+            }
+            finEn = Time.time;
             marcador.MostrarFinal(estrellas, anterior, nuevo);
         }
 
-        public void Reiniciar() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        public void Reiniciar() => Ir(SceneManager.GetActiveScene().name);
+        public void Seguir() => Ir(siguiente != "" ? siguiente : SceneManager.GetActiveScene().name);
+
+        /// Funde a negro y cambia de escena.
+        public void Ir(string escena, float segundos = 0.35f)
+        {
+            if (saliendo) return;
+            saliendo = true;
+            StartCoroutine(Salir(escena, segundos));
+        }
+
+        bool saliendo;
+        IEnumerator Salir(string escena, float segundos)
+        {
+            marcador.Fundir(1f, segundos);
+            yield return new WaitForSecondsRealtime(segundos + 0.05f);
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(escena);
+        }
     }
 }
