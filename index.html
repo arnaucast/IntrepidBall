@@ -43,7 +43,7 @@
     // estado: 0 = esperando a que toque "Jugar", 1 = hay sensor, 2 = no hay sensor
     const intrepid = window.intrepid = {
       movil: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
-      estado: 0, girado: false, x: 0, y: 0, z: -1
+      estado: 0, girado: false, x: 0, y: 0, z: -1, q: [0, 0, 0, 1]
     };
     if (!intrepid.movil) intrepid.estado = 2;
 
@@ -58,6 +58,9 @@
       intrepid.x = x * Math.cos(a) - y * Math.sin(a);
       intrepid.y = x * Math.sin(a) + y * Math.cos(a);
       intrepid.z = -Math.cos(b) * Math.cos(g);
+      // La postura completa (alfa, beta y gamma en un cuaternión): sirve para notar el giro como un volante.
+      const al = (e.alpha || 0) * Math.PI / 360, cx = Math.cos(b / 2), cy = Math.cos(g / 2), cz = Math.cos(al), sx = Math.sin(b / 2), sy = Math.sin(g / 2), sz = Math.sin(al);
+      intrepid.q = [sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz + sx * sy * cz, cx * cy * cz - sx * sy * sz];
       if (avisarSensor) avisarSensor(true);
     }
 
@@ -120,12 +123,12 @@
     delete WebAssembly.Suspending;
 
     const guion = document.createElement("script");
-    guion.src = "Build/7d0f74a6ae72dbaad737f8e9e186fac7.loader.js";
+    guion.src = "Build/0482536735c6edaffd0243d2b8eaeea9.loader.js";
     guion.onerror = () => fallo("descarga");
     guion.onload = () => createUnityInstance(ver("lienzo"), {
-      dataUrl: "Build/51fe26d6e3550b10c6b1cf1c89849fd9.data",
-      frameworkUrl: "Build/bb9bd78606f8a71e8251ed5f84e7566d.framework.js",
-      codeUrl: "Build/1c163dfff1b8a6bd65152afd4cc1914a.wasm",
+      dataUrl: "Build/e43c6f94597b5103ae6fadb0011b69b8.data",
+      frameworkUrl: "Build/ef1e56daea447e88af34a27c6e591c25.framework.js",
+      codeUrl: "Build/476c937b75f44c8214f61c16c95078ca.wasm",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "IntrepidBall",
