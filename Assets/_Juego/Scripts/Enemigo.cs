@@ -57,7 +57,7 @@ namespace IntrepidBall
             if (rodando != null)
             {
                 rodando.gameObject.SetActive(false);
-                sano = visual.GetComponent<MeshFilter>().sharedMesh;
+                sano = Forma(visual);
                 sanoRodando = rodando.GetComponent<MeshFilter>().sharedMesh;
             }
             fase = inicio.x + inicio.z;
@@ -277,10 +277,16 @@ namespace IntrepidBall
             Cambiar(Plan.Mareo);
         }
 
+        static Mesh Forma(Transform t) => t.TryGetComponent(out SkinnedMeshRenderer s) ? s.sharedMesh : t.GetComponent<MeshFilter>().sharedMesh;
+
+        /// Está recuperándose: no pincha.
+        public bool Mareado => tipo == TipoEnemigo.Espino && plan == Plan.Mareo;
+
         void Vestir(bool conHerida)
         {
             if (sano == null || herido == null) return;
-            visual.GetComponent<MeshFilter>().sharedMesh = conHerida ? herido : sano;
+            if (visual.TryGetComponent(out SkinnedMeshRenderer piel)) piel.sharedMesh = conHerida ? herido : sano;
+            else visual.GetComponent<MeshFilter>().sharedMesh = conHerida ? herido : sano;
             rodando.GetComponent<MeshFilter>().sharedMesh = conHerida ? heridoRodando : sanoRodando;
             if (conHerida && fuga == null) fuga = EstelaBola.Fuga(transform);
             if (!conHerida && fuga != null) { Destroy(fuga.gameObject); fuga = null; }
@@ -316,7 +322,7 @@ namespace IntrepidBall
             Sonido.Tocar(Efecto.Aplastar, 0.9f, Random.Range(0.9f, 1.15f));
             if (tipo == TipoEnemigo.Salton || tipo == TipoEnemigo.Bicho) StartCoroutine(Aplastado());
             else { visual.gameObject.SetActive(false); if (rodando != null) rodando.gameObject.SetActive(false); }
-            Destello.Crear(transform.position, visual.GetComponentInChildren<Renderer>(true).sharedMaterial);
+            Destello.Crear(transform.position, visual.TryGetComponent(out SkinnedMeshRenderer _) ? Juego.Instancia.esfera.luz.GetComponent<Renderer>().sharedMaterial : visual.GetComponentInChildren<Renderer>(true).sharedMaterial);
         }
 
         /// Se queda plano como una pegatina, tiembla y desaparece. Nada de sangre.

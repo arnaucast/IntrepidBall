@@ -110,6 +110,7 @@ namespace IntrepidBall.Editor
         {
             GameObject F(string nombre, float cierre, float tam)
             {
+                if (Nuevos.Activo) return Bosque.Objeto(nombre, padre, Nuevos.Estirar(cierre > 30 ? "flor_cerrada" : "flor_abierta", cierre > 30 ? "FlorLuzCerrada" : "FlorLuzAbierta", Vector3.one * (cierre > 30 ? 1.7f : 1.15f)), Nuevos.flor);
                 var m = new Malla();
                 for (int capa = 0; capa < 2; capa++) for (int i = 0; i < 7; i++)
                     {

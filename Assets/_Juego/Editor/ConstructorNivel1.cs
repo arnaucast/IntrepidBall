@@ -45,6 +45,12 @@ namespace IntrepidBall.Editor
 
         public static void Construir()
         {
+            Nuevos.Activo = true; // los modelos de Blender, de momento solo aquí
+            try { ConstruirBosque(); } finally { Nuevos.Activo = false; }
+        }
+
+        static void ConstruirBosque()
+        {
             Scene escena = Empezar(1);
             Juego juego = CrearJuego("bosque1c", 150, 115, new Vector3(-3.9f, .6f, -.6f)); // recorrido nuevo: los récords del anterior no se pueden comparar
             juego.despiertaHasta = 150; // solo despierta una parte del bosque
@@ -83,6 +89,7 @@ namespace IntrepidBall.Editor
             Trazado1.Elegir(mapa);
             AjustarImportados();
             CrearMateriales();
+            if (Nuevos.Activo) Nuevos.Empezar();
             Bosque.Empezar();
             CrearModelos();
             tapaTunel = new GameObject("Hojas que tapan el túnel").transform;
@@ -435,8 +442,8 @@ namespace IntrepidBall.Editor
                 c.hilos = new[] { RaizDeLuz(c.transform, sitios[k], fp, k) };
             }
             // La maraña que cierra el paso, de orilla a orilla. Se retira para siempre.
-            GameObject muro = Vacio("Zarza que cierra", new Vector3(.2f, 0, P(47.8f))); Mesh mata = Marana("MaranaSalida", 13, 1.3f, 1, 21);
-            for (int k = 0; k < 14; k++) { Transform t = Bosque.Objeto("Tallos", muro.transform, mata, mColor, new Vector3(-4.6f + k % 7 * 1.55f + k / 7 * .7f, 0, (k / 7 - .5f) * 1.2f)).transform; t.localRotation = Quaternion.Euler(0, k * 67, 0); t.localScale = Vector3.one * (1.15f + .3f * Hs(k, 6)); }
+            GameObject muro = Vacio("Zarza que cierra", new Vector3(.2f, 0, P(47.8f))); Mesh mata = Nuevos.Activo ? Nuevos.Malla("zarza") : Marana("MaranaSalida", 13, 1.3f, 1, 21);
+            for (int k = 0; k < 14; k++) { Transform t = Bosque.Objeto("Tallos", muro.transform, mata, Nuevos.Activo ? Nuevos.duro : mColor, new Vector3(-4.6f + k % 7 * 1.55f + k / 7 * .7f, 0, (k / 7 - .5f) * 1.2f)).transform; t.localRotation = Quaternion.Euler(0, k * 67, 0); t.localScale = Vector3.one * (1.15f + .3f * Hs(k, 6)); }
             var tope = muro.AddComponent<BoxCollider>(); tope.size = new Vector3(11, 5, 1.1f); tope.center = Vector3.up * 2;
             Zona pincha = Zona(TipoZona.Peligro, muro.transform.position + new Vector3(0, .8f, -.35f), new Vector3(11, 3, 1.5f)); pincha.transform.SetParent(muro.transform);
             flor.cierra = muro.transform;
@@ -679,9 +686,19 @@ namespace IntrepidBall.Editor
                 e.distanciaAviso = 8.5f;
                 e.rodando = Bosque.Objeto("Enroscado", e.transform, mErizoBola, mColor).transform;
                 e.vida = 2; e.herido = mErizoHerido; e.heridoRodando = mErizoBolaHerido;
+                if (Nuevos.Activo) ErizoNuevo(e);
                 Coger(TipoColeccionable.Luz, x, .6f, z, mLuz, .3f); Transform luz = grupo.GetChild(grupo.childCount - 1); luz.name = "Luz del erizo"; luz.SetParent(e.transform, true); luz.gameObject.SetActive(false); e.premio = luz;
             }
             Mancha(e.transform, 1.9f, 1.9f, -.55f);
+        }
+
+        /// Cambia el erizo por el de Blender, con esqueleto. Las reglas del combate no se tocan.
+        static void ErizoNuevo(Enemigo e)
+        {
+            GameObject g = e.visual.gameObject; Object.DestroyImmediate(g.GetComponent<MeshRenderer>()); Object.DestroyImmediate(g.GetComponent<MeshFilter>());
+            var mueve = g.AddComponent<ErizoMueve>(); mueve.enemigo = e; mueve.huesos = Nuevos.Piel(g, g.transform, "erizo", Nuevos.erizo);
+            e.herido = Nuevos.Malla("erizo_herido"); e.heridoRodando = Nuevos.Malla("erizo_bola_herido");
+            e.rodando.GetComponent<MeshFilter>().sharedMesh = Nuevos.Malla("erizo_bola"); e.rodando.GetComponent<MeshRenderer>().sharedMaterial = Nuevos.erizo;
         }
 
         static void Bicho(float x, float z, float radio, float y = 0)
@@ -739,6 +756,12 @@ namespace IntrepidBall.Editor
         /// Muro de bloques antiguos que sostiene un escalón.
         static void Escalon(float z, float abajo, float arriba, float x0, float x1)
         {
+            if (Nuevos.Activo)
+            {
+                Bosque.Objeto("Muro del escalón", grupo, Nuevos.Muro($"Escalon_{z:0}", x0, x1, arriba + .04f, arriba - abajo + .25f, .8f, z + .33f, .32f), Nuevos.duro);
+                for (float x = x0; x < x1; x += .9f) Bosque.Tapar(x, z - .5f, 1.1f, .4f);
+                return;
+            }
             // Varias hiladas; cada una sobresale un poco más que la de arriba, para que la pared se vea desde la cámara.
             var m = new Malla(); int i = 0, filas = arriba - abajo > 1 ? 4 : 2; float alto = (arriba - abajo) / filas;
             for (int f = 0; f < filas; f++)
@@ -757,6 +780,12 @@ namespace IntrepidBall.Editor
         /// Bordillo donde se baja de una terraza: avisa de que ahí acaba el suelo.
         static void Canto(float z, float y, float x0, float x1)
         {
+            if (Nuevos.Activo)
+            {
+                Bosque.Objeto("Bordillo", grupo, Nuevos.Muro($"Canto_{z:0}", x0, x1, y + .03f, 1.45f, .62f, z - .19f, 0), Nuevos.duro);
+                for (float x = x0; x < x1; x += .9f) Bosque.Tapar(x, z + .9f, 1.3f, .5f);
+                return;
+            }
             var m = new Malla(); int i = 0;
             for (float x = x0; x < x1; i++)
             {
@@ -787,7 +816,7 @@ namespace IntrepidBall.Editor
 
         static void TroncoCaido(float x, float z, float largo, float giro, float radio = .42f)
         {
-            GameObject g = Bosque.Objeto("Tronco caído", grupo, MallaTronco($"TroncoCaido_{z:0}", largo, radio), mColor, new Vector3(x, .28f, z));
+            GameObject g = Bosque.Objeto("Tronco caído", grupo, Nuevos.Activo ? Nuevos.Estirar("tronco_caido", $"TroncoCaido_{z:0}", new Vector3(largo / 4.5f, radio / .4f, radio / .4f)) : MallaTronco($"TroncoCaido_{z:0}", largo, radio), Nuevos.Activo ? Nuevos.duro : mColor, new Vector3(x, .28f, z));
             g.transform.rotation = Quaternion.Euler(0, giro, 0);
             var c = g.AddComponent<CapsuleCollider>();
             c.direction = 0;
@@ -811,7 +840,7 @@ namespace IntrepidBall.Editor
 
         static void TroncoRio(float x, float z, float velocidad)
         {
-            GameObject g = Bosque.Objeto("Tronco del río", grupo, MallaTronco("TroncoRio", 6.4f, 1.05f), mColor, new Vector3(x, -1.03f, z));
+            GameObject g = Bosque.Objeto("Tronco del río", grupo, Nuevos.Activo ? Nuevos.Estirar("tronco_caido", "TroncoRio", new Vector3(6.4f / 4.5f, 2.5f, 2.5f), default, Quaternion.Euler(180, 0, 0)) : MallaTronco("TroncoRio", 6.4f, 1.05f), Nuevos.Activo ? Nuevos.duro : mColor, new Vector3(x, -1.03f, z));
             Tronco t = Flotante(g, new Vector3(6.4f, .8f, 1.95f), new Vector3(0, .63f, 0));
             t.velocidad = velocidad;
             t.limite = 17;
@@ -872,7 +901,7 @@ namespace IntrepidBall.Editor
             var m = new Malla(); Color corteza = Lin("6B4A30");
             m.Tubo(new[] { new Vector3(0, -2.4f, 0), new Vector3(0, -.6f, 0), new Vector3(0, .3f, 0) }, 1.05f, .72f, 12, corteza, false, .3f);
             for (int a = 0; a < 3; a++) m.Prisma(Contorno(.7f - a * .2f, .7f - a * .2f, 12, 3, .06f), -.2f, .32f + a * .012f, .03f, Lin(a % 2 == 0 ? "D8AC70" : "A87C48"), corteza);
-            Bosque.Objeto("Tocón del río", grupo, m.Guardar("ToconRio"), mColor, centro);
+            Bosque.Objeto("Tocón del río", grupo, Nuevos.Activo ? Nuevos.Estirar("tocon", "ToconRio", new Vector3(.9f, 1.18f, .9f), Vector3.down * 2.38f) : m.Guardar("ToconRio"), Nuevos.Activo ? Nuevos.duro : mColor, centro);
             GameObject g = Vacio("Tronco con espinas que gira", centro);
             m = new Malla(); var ps = new Vector3[9];
             for (int i = 0; i < 9; i++) ps[i] = new Vector3(-.9f + i * (Largo + .9f) / 8, .05f * Mathf.Sin(i * 1.3f), .07f * Mathf.Sin(i * .9f));
@@ -918,6 +947,7 @@ namespace IntrepidBall.Editor
 
         static GameObject Flor(string nombre, Transform padre, float cierre, float tam)
         {
+            if (Nuevos.Activo) return Bosque.Objeto(nombre, padre, Nuevos.Estirar(cierre > 30 ? "flor_cerrada" : "flor_abierta", "Flor_" + nombre, Vector3.one * tam * .8f), Nuevos.flor);
             var m = new Malla();
             for (int i = 0; i < 7; i++)
             {
@@ -979,7 +1009,7 @@ namespace IntrepidBall.Editor
             var m = new Malla(); Bosque.Zarza(m, 9, 1, 40);
             var t = g.AddComponent<Trampa>();
             t.visual = Vacio("Tallos", g.transform.position).transform; t.visual.SetParent(g.transform);
-            Bosque.Objeto("Zarza", t.visual, m.Guardar("Mata"), mColor).transform.localScale = Vector3.one * tam;
+            Bosque.Objeto("Zarza", t.visual, Nuevos.Activo ? Nuevos.Estirar("zarza", "Mata", Vector3.one * 1.2f) : m.Guardar("Mata"), Nuevos.Activo ? Nuevos.duro : mColor).transform.localScale = Vector3.one * tam;
             return t;
         }
 
@@ -1020,7 +1050,7 @@ namespace IntrepidBall.Editor
             var m = new Malla();
             m.Tubo(new[] { new Vector3(0, -.3f, 0), new Vector3(0, .4f, 0), new Vector3(0, .8f, 0) }, .75f, .6f, 11, Lin("5A4028"), false, .3f);
             for (int a = 0; a < 3; a++) m.Prisma(Contorno(.58f - a * .18f, .58f - a * .18f, 11, 3, .06f), .5f, .82f + a * .012f, .02f, Lin(a % 2 == 0 ? "C49A62" : "9A7040"), Lin("5A4028"));
-            GameObject tocon = Bosque.Objeto("Tocón", grupo, m.Guardar("Tocon"), mColor, new Vector3(x, 0, z));
+            GameObject tocon = Bosque.Objeto("Tocón", grupo, Nuevos.Activo ? Nuevos.Estirar("tocon", "Tocon", new Vector3(.75f, .5f, .75f), Vector3.down * .3f) : m.Guardar("Tocon"), Nuevos.Activo ? Nuevos.duro : mColor, new Vector3(x, 0, z));
             var c = tocon.AddComponent<CapsuleCollider>(); c.radius = .62f; c.height = 3; c.center = Vector3.up;
             Bosque.Tapar(x, z, 1.6f, .5f);
             GameObject g = Vacio("Raíz que gira", new Vector3(x, .4f, z));

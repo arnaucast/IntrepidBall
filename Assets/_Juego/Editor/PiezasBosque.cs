@@ -42,7 +42,15 @@ namespace IntrepidBall.Editor
 
             var c = g.AddComponent<Ciervo>();
             c.cuerpo = new GameObject("Cuerpo").transform; c.cuerpo.SetParent(g.transform, false);
-            var m = new Malla();
+            Malla m;
+            if (Nuevos.Activo)
+            {
+                var piel = new GameObject("Piel"); piel.transform.SetParent(c.cuerpo, false); Transform[] h = Nuevos.Piel(piel, c.cuerpo, "ciervo", Nuevos.ciervo);
+                c.huesos = h; c.cuello = h[2]; c.patas = new[] { h[5], h[8], h[11], h[14] };
+            }
+            else
+            {
+            m = new Malla();
             m.Esfera(new Vector3(0, 1.3f, .45f), new Vector3(.37f, .44f, .55f), pelo, 16, 11); m.Esfera(new Vector3(0, 1.25f, -.1f), new Vector3(.34f, .38f, .75f), pelo, 16, 11); m.Esfera(new Vector3(0, 1.32f, -.66f), new Vector3(.36f, .4f, .45f), pelo, 16, 11);
             m.Pintar(Pelaje);
             m.Esfera(new Vector3(0, 1.36f, -1.09f), new Vector3(.12f, .17f, .17f), crema, 8, 6);
@@ -87,6 +95,7 @@ namespace IntrepidBall.Editor
                 for (int l = 0; l < 2; l++) c.patas[d * 2 + l] = Bosque.Objeto("Pata", c.cuerpo, pata, mColor, new Vector3((l * 2 - 1) * .21f, 1.13f, d == 0 ? .58f : -.72f)).transform;
             }
 
+            }
             // Las zarzas que le van cubriendo: primero una pata, luego medio cuerpo, al final casi todo.
             c.zarzas = new GameObject[3];
             for (int f = 0; f < 3; f++)
@@ -113,6 +122,7 @@ namespace IntrepidBall.Editor
                 c.zarzas[f].SetActive(f < fase);
             }
             c.enfermo = fase;
+            if (Nuevos.Activo) for (int f = 0; f < 3; f++) c.zarzas[f].transform.SetParent(c.huesos[f == 0 ? 5 : f == 1 ? 0 : 1], true); // las zarzas siguen al hueso que rodean
             Mancha(g.transform, 2.1f, 3.4f, .05f);
             return c;
         }
@@ -130,12 +140,12 @@ namespace IntrepidBall.Editor
             const float z = 68.2f;
             GameObject g = Vacio("Árbol que cierra el paso", new Vector3(-.1f, 0, z));
             var d = g.AddComponent<Derribo>();
-            d.arbol = Bosque.Objeto("Tronco", g.transform, MallaTronco("TroncoPaso", 8.4f, .62f), mColor, Vector3.up * .5f).transform;
+            d.arbol = Bosque.Objeto("Tronco", g.transform, Nuevos.Activo ? Nuevos.Estirar("tronco_caido", "TroncoPaso", new Vector3(8.4f / 4.5f, 1.55f, 1.55f)) : MallaTronco("TroncoPaso", 8.4f, .62f), Nuevos.Activo ? Nuevos.duro : mColor, Vector3.up * .5f).transform;
             d.arbol.localRotation = Quaternion.Euler(0, 7, 0);
             var c = d.arbol.gameObject.AddComponent<CapsuleCollider>(); c.direction = 0; c.height = 9; c.radius = .6f;
             d.arbol.gameObject.AddComponent<Superficie>().suelo = Suelo.Madera;
-            var m = new Malla(); Bosque.Zarza(m, 7, .8f, 33); Mesh zarza = m.Guardar("ZarzaPaso");
-            foreach (float x in new[] { -2.6f, -.4f, 1.9f }) Bosque.Objeto("Zarza", d.arbol, zarza, mColor, new Vector3(x, .35f, 0));
+            var m = new Malla(); Bosque.Zarza(m, 7, .8f, 33); Mesh zarza = Nuevos.Activo ? Nuevos.Estirar("zarza", "ZarzaPaso", Vector3.one * .95f) : m.Guardar("ZarzaPaso");
+            foreach (float x in new[] { -2.6f, -.4f, 1.9f }) Bosque.Objeto("Zarza", d.arbol, zarza, Nuevos.Activo ? Nuevos.duro : mColor, new Vector3(x, .35f, 0));
             d.seAparta = true; d.golpea = false; d.seHunde = false; d.hacia = new Vector3(-6.4f, -.34f, 2.4f); d.grados = -62; d.segundosCaida = .75f;
             Ciervo ci = CrearCiervo(new Vector3(1.4f, 0, 73.6f), 190, 1); ci.cojera = .8f;
             CiervoGuion gu = Guion(PapelCiervo.Abre, ci, 58, 5, new Vector3(1, 0, 70.6f), new Vector3(3.4f, 0, 74.4f), new Vector3(6.8f, .8f, 77), new Vector3(11, 1.2f, 84));

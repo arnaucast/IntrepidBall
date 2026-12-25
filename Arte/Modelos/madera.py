@@ -80,3 +80,17 @@ def arbol():
     o = funde(s.hecha(), 't', .024, 4); d = o.data; P, N = datos(d); A = np.arctan2(P[:, 1], P[:, 0]); r = np.hypot(P[:, 0], P[:, 1]); c = np.stack([np.cos(A), np.sin(A)], -1); C, h, su = corteza_real(P, c, P[:, 2] - .6 * np.maximum(0, r - .5), 17, 5, .045); C, h = liquen(P, N, C, h, su, .55, 7, np.maximum(ss(1.1, .1, P[:, 2]) * .9, .4 * ss(.2, .9, -c[:, 0]))); mueve(d, P + N * (h * ss(5, 3, P[:, 2]))[:, None]); pinta(d, C); lo = aligera(o, 900, 'tl', simetria=False); par = [[o], [lo]]
     for k, alta in enumerate((True, False)): d, I = hojas_sueltas(ce, 118, .5, 9, alta); pinta_hojas(d, I, '2E5520', '85A03C', 'C09A40'); par[k] += [pon(d, 'h'), pon(nucleo(ce, .8, 32 if alta else 9, 16 if alta else 5, '2C4419'), 'n')]
     return cierra(par[0], par[1], 'arbol')
+def arbusto_b():
+    """El arbusto de relleno, con la cuarta parte de hojas."""
+    ce = [((0, 0, .45), (.62, .6, .42)), ((.3, -.3, .32), (.45, .42, .32))]; par = []
+    for alta in (True, False): d, I = hojas_sueltas(ce, 46, .42, 5, alta); pinta_hojas(d, I, '2F5220', '7F9A3E', 'B59A3E'); par.append([pon(d, 'h'), pon(nucleo(ce, .82, 24 if alta else 7, 12 if alta else 4, '2C4419'), 'n')])
+    return cierra(par[0], par[1], 'arbusto_b')
+def arbol_b():
+    """Árbol de segunda fila: tronco sencillo y hojas grandes."""
+    ce = [((0, 0, 5.4), (1.5, 1.45, 1.)), ((1.2, .7, 4.8), (1.05, 1., .7)), ((-1.2, .5, 4.9), (1.05, 1., .7)), ((.1, -1.25, 4.8), (1.1, 1., .7))]; par = []
+    for alta in (True, False):
+        s = Suma(); s.tubo([(0, 0, -.1), (.04, 0, 1.6), (0, .03, 3.2), (.05, 0, 5)], [.6, .4, .33, .2], 60 if alta else 8)
+        for i in range(5): a = i * 1.257; s.tubo([(math.cos(a) * .3, math.sin(a) * .3, .45), (math.cos(a) * .8, math.sin(a) * .8, .12), (math.cos(a) * 1.35, math.sin(a) * 1.35, -.08)], [.2, .14, .04], 16 if alta else 4)
+        o = pon(malla(s.v, s.f), 't'); P, N = datos(o.data); A = np.arctan2(P[:, 1], P[:, 0]); C, h, su = corteza_real(P, np.stack([np.cos(A), np.sin(A)], -1), P[:, 2], 17, 5, .045); C, h = liquen(P, N, C, h, su, .5, 7, ss(1.2, .1, P[:, 2])); pinta(o.data, C)
+        d, I = hojas_sueltas(ce, 62, .74, 9, alta); pinta_hojas(d, I, '2E5520', '85A03C', 'C09A40'); par.append([o, pon(d, 'h'), pon(nucleo(ce, .84, 32 if alta else 8, 16 if alta else 4, '2C4419'), 'n')])
+    return cierra(par[0], par[1], 'arbol_b')

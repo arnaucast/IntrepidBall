@@ -71,7 +71,9 @@ Siguiente: ajustar lo que Arnau diga de los niveles 3 y 4; después, el segundo 
 
 La página donde Arnau dejaba notas era privada de su cuenta anterior de Claude. No quedaba ninguna pendiente. Su contenido está en `Arte/Notas`; si quiere usarla otra vez, hay que publicarla de nuevo desde la cuenta actual, con una base de datos con la colección `notas`. Los planos se rehacen con `Herramientas/planos.cs`.
 
-## Modelos de Blender (en propuesta, aún fuera del juego)
+## Modelos de Blender (de momento, solo en el nivel 1)
+- En el juego: `Editor/Nuevos.cs` (los lee y los guarda como mallas `N_…`; `Nuevos.Activo` los enciende solo en `Construir()`), `Shaders/Modelo.shader`, `ErizoMueve.cs` y los huesos de `Ciervo.cs`. Para rehacerlos: `Arte/Modelos/exporta.py` en Blender y reconstruir el nivel.
+- Triángulos en pantalla: `eval.sh poligonos` con el juego en marcha. Nivel 1: 210.000-300.000; nivel 2 (modelos antiguos): 75.000-165.000. Arnau pidió no aligerar hasta probarlo en su móvil.
 - `Arte/Modelos`: `comun.py` (herramientas), `ciervo.py`, `erizo.py`, `savia.py`, `entorno.py` y `madera.py` (tocón, tronco, árbol y arbustos realistas; se carga después de `entorno.py`). `ciervo_mueve.py` y `erizo_mueve.py` llevan el esqueleto y el movimiento, pensados para pasarlos a C#. `muestra.py` monta un bosque y graba vídeos. Texturas en `hechos/`.
 - Blender en directo: se abre con `en_vivo.py` y se le mandan pasos con `bash Herramientas/vivo.sh archivo.py segundos`.
-- Página para Arnau: `Arte/Propuesta_modelos`. Faltan las zarzas y el cristal del ciervo, los erizos heridos, la mariquita, la rana y el pájaro. No meter nada en el juego hasta que lo apruebe.
+- Página para Arnau: `Arte/Propuesta_modelos`. Faltan las zarzas y el cristal del ciervo, los erizos heridos, la mariquita, la rana y el pájaro. No pasarlos a otros niveles hasta que Arnau lo apruebe.

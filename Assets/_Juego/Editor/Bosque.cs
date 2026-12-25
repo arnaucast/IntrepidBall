@@ -11,7 +11,8 @@ namespace IntrepidBall.Editor
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     static class Bosque
     {
-        public enum M { Hierba, Helecho, Flor, Caida, Copa, CopaB, CopaLejos, Nucleo, Roca, Guijarro, Tronco, TroncoB, Monolito, Losa, LosaB, Seta, Zarza }
+        public enum M { Hierba, Helecho, Flor, Caida, Copa, CopaB, CopaLejos, Nucleo, Roca, Guijarro, Tronco, TroncoB, Monolito, Losa, LosaB, Seta, Zarza,
+            Arbol, ArbolB, Arbusto, ArbustoB, ArbustoBayas, RocaA, RocaB, RocaC, ZarzaB } // desde aquí, los modelos de Blender (Nuevos)
 
         static readonly Dictionary<string, List<Vegetacion.Pieza>> trozos = new Dictionary<string, List<Vegetacion.Pieza>>();
         static readonly List<Vector4> tapas = new List<Vector4>(); // x, z, radio, fuerza: oscurecen el suelo junto a las cosas
@@ -82,6 +83,11 @@ namespace IntrepidBall.Editor
             }
             m[15] = Seta();
             a = new Malla(); Zarza(a, 5, 1, 21); m[16] = a.Guardar("Zarza");
+            if (Nuevos.Activo)
+            {
+                System.Array.Resize(ref m, 26); string[] n = { "arbol", "arbol_b", "arbusto", "arbusto_b", "arbusto_bayas", "roca_a", "roca_b", "roca_c", "zarza_b" };
+                for (int i = 0; i < n.Length; i++) m[17 + i] = Nuevos.Malla(n[i]);
+            }
             return m;
         }
 
@@ -169,7 +175,7 @@ namespace IntrepidBall.Editor
 
         // ---------- colocar ----------
 
-        static string Capa(M t) => t <= M.Nucleo ? "Plantas" : t == M.Seta ? "Setas" : "Piedras";
+        static string Capa(M t) => t >= M.RocaA ? "NuevoDuro" : t >= M.Arbol ? "NuevoVerde" : t <= M.Nucleo ? "Plantas" : t == M.Seta ? "Setas" : "Piedras";
 
         public static void Poner(M tipo, Vector3 p, Vector3 giro, Vector3 tam, Color color, string grupo = "")
         {
@@ -186,6 +192,12 @@ namespace IntrepidBall.Editor
 
         public static void Frondosa(Vector3 p, float r, bool lejos = false, string grupo = "")
         {
+            if (Nuevos.Activo)
+            {
+                float t = r / .74f, tono = R(.78f, 1);
+                Poner(lejos || R01 < .6f ? M.ArbustoB : grupo == "" && R01 < .4f ? M.ArbustoBayas : M.Arbusto, p - Vector3.up * (.42f * t), new Vector3(0, R(0, 360), 0), Vector3.one * t, new Color(tono, tono, tono, 1), grupo);
+                return;
+            }
             Poner(M.Nucleo, p - Vector3.up * r * .1f, Vector3.zero, new Vector3(.68f, .56f, .68f) * r, Por(Lin("1F5A2C"), .6f), grupo);
             var c = Color.white; c.a = grupo == "" ? R(.25f, .75f) : R(.05f, .45f);
             Poner(lejos ? M.CopaLejos : R01 < .5f ? M.Copa : M.CopaB, p, new Vector3(R(-12, 12), R(0, 360), R(-12, 12)), Vector3.one * r, c, grupo);
@@ -214,6 +226,13 @@ namespace IntrepidBall.Editor
                         for (int k = 0; k < 14 && T1.Sd(x, zz) < rr * 1.15f + .25f; k++) x += lado * .35f;
                         if (T1.Sd(x, zz) < rr * 1.15f + .25f || T1.Agua(x, zz) < 1.1f || Mathf.Abs(x) > 29 || T1.Hueco(x, zz) < 1.2f) continue;
                         float y = T1.Alt(x, zz), h = R(2.1f, 3.1f);
+                        if (Nuevos.Activo)
+                        {
+                            float t = .62f * rr, tono = R(.8f, 1);
+                            Poner(fila == 0 ? M.Arbol : M.ArbolB, new Vector3(x, y, zz), new Vector3(R(-3, 3), R(0, 360), R(-3, 3)), new Vector3(t, t * R(.68f, .85f), t), new Color(tono, tono, tono, 1));
+                            Tapar(x, zz, rr * 1.7f, .6f);
+                            continue;
+                        }
                         Poner(R01 < .5f ? M.Tronco : M.TroncoB, new Vector3(x, y, zz), new Vector3(0, R(0, 360), 0), new Vector3(1, h / 3, 1) * Mathf.Lerp(.8f, 1.1f, R01), Color.white);
                         Tapar(x, zz, rr * 1.7f, .6f);
                         int n = fila < 2 ? 3 : 2;
@@ -238,6 +257,7 @@ namespace IntrepidBall.Editor
                 float x = R(-15, 18), z = R(-14, T1.Fin + 2), d = T1.Sd(x, z), s = R(.14f, .6f) * (d > .5f ? 1 : .6f);
                 if (d < .08f || d > 1.7f || T1.Hueco(x, z) < .1f) continue;
                 float y = T1.Alt(x, z);
+                if (Nuevos.Activo) { float t = R(.72f, 1); Poner(s < .34f ? M.RocaC : R01 < .5f ? M.RocaA : M.RocaB, new Vector3(x, y - s * .15f, z), new Vector3(R(-10, 10), R(0, 360), R(-10, 10)), Vector3.one * (s * 1.25f), new Color(t, t, t, 1)); Tapar(x, z, s * 2.2f, .55f); continue; }
                 Poner(M.Roca, new Vector3(x, y + s * .25f, z), new Vector3(R(-17, 17), R(0, 360), R(-17, 17)), new Vector3(R(.9f, 1.4f), 1, R(.9f, 1.3f)) * s, Por(Color.white, R(.7f, 1)));
                 Tapar(x, z, s * 2.2f, .55f);
             }
@@ -252,6 +272,14 @@ namespace IntrepidBall.Editor
             {
                 float x = R(-14, 17), z = R(-12, T1.Fin + 2), k = R(.55f, 1.1f);
                 if (T1.Sd(x, z) < .4f || T1.Agua(x, z) < .5f || T1.Hueco(x, z) < .3f) continue;
+                if (Nuevos.Activo)
+                {
+                    // Los helechos en estrella destacaban demasiado: pocos, pequeños y apagados; el resto, arbustos bajos.
+                    if (R01 < .3f) Poner(M.Helecho, new Vector3(x, T1.Alt(x, z), z), new Vector3(R(-6, 6), R(0, 360), 0), Vector3.one * (k * .6f), Mez(Lin("2A4C1E"), Lin("5F7F30"), R(.1f, .9f)));
+                    else if (T1.Sd(x, z) > .5f + k * .3f) { float t = R(.75f, 1); Poner(M.ArbustoB, new Vector3(x, T1.Alt(x, z) - .1f, z), new Vector3(0, R(0, 360), 0), new Vector3(k, k * .7f, k) * .75f, new Color(t, t, t, 1)); }
+                    Tapar(x, z, k, .3f);
+                    continue;
+                }
                 Poner(M.Helecho, new Vector3(x, T1.Alt(x, z), z), new Vector3(R(-6, 6), R(0, 360), 0), Vector3.one * k, Mez(Lin("2F6A26"), Lin("7FAE35"), R(.1f, .9f)));
                 Tapar(x, z, k, .3f);
             }
@@ -260,7 +288,7 @@ namespace IntrepidBall.Editor
             {
                 float x = R(-9, 9), z = R(100, T1.Fin + 2), d = T1.Sd(x, z), k = R(.55f, 1.15f);
                 if (R01 > T1.Maleza(z) * .75f || d < k * .55f + .1f || d > 3.4f || T1.Agua(x, z) < .8f || x > 7.5f && z < 131) continue;
-                Poner(M.Zarza, new Vector3(x, T1.Alt(x, z) - .08f, z), new Vector3(R(-10, 10), R(0, 360), R(-10, 10)), Vector3.one * k, Por(Color.white, R(.7f, 1.05f)));
+                Poner(Nuevos.Activo ? M.ZarzaB : M.Zarza, new Vector3(x, T1.Alt(x, z) - .08f, z), new Vector3(R(-10, 10), R(0, 360), R(-10, 10)), Vector3.one * k, Por(Color.white, R(.7f, 1.05f)));
                 Tapar(x, z, k * 1.3f, .4f);
             }
             // Guijarros del arroyo: se ve el fondo, así que se pisa
@@ -294,12 +322,14 @@ namespace IntrepidBall.Editor
             }
 
             Color h0 = Lin("2F6A26"), h1 = Lin("7FAE35"), h2 = Lin("CDD45A");
+            if (Nuevos.Activo) { h0 = Lin("2A4C1E"); h1 = Lin("5F7F30"); h2 = Lin("8F9A42"); } // los verdes de los arbustos de Blender
             for (int zona = 0; zona < 2; zona++) // cerca, tupida; lejos, menos matas y más grandes
                 for (int i = 0; i < (zona == 0 ? 36000 : 11500) * Denso; i++)
                 {
                     float x = zona == 0 ? R(-8, 8) : R01 < .5f ? R(-20, -8) : R(8, 22), z = R(-15, T1.Fin + 4), d = T1.Sd(x, z);
                     if (d < -.8f || (d < -.12f && R01 > .16f * Ss(-.8f, -.1f, d)) || T1.Agua(x, z) < .3f || T1.Hueco(x, z) < .2f) continue;
                     float k = R(.72f, 1.36f) * (d < .3f ? .7f : 1) * (zona == 0 ? 1 : 1.5f), t = Fb(x * .5f + 40, z * .5f) + R(-.2f, .2f);
+                    if (Nuevos.Activo) k *= .78f;
                     Color c = t < .5f ? Mez(h0, h1, t * 2) : Mez(h1, h2, (t - .5f) * 2.4f);
                     Poner(M.Hierba, new Vector3(x, T1.Alt(x, z) - .03f, z), new Vector3(0, R(0, 360), 0), new Vector3(k, k * .9f, k), Por(c, .45f + .75f * Oclusion(x, z)));
                 }
@@ -407,7 +437,7 @@ namespace IntrepidBall.Editor
                 v.copas = new bool[modelos.Length];
                 v.copas[(int)M.Copa] = v.copas[(int)M.CopaB] = v.copas[(int)M.CopaLejos] = true;
                 v.datos = Vegetacion.Empaquetar(par.Value);
-                Pintable(g.GetComponent<MeshRenderer>(), k[0] != "" ? matTapa : k[1] == "Plantas" ? matPlantas : k[1] == "Setas" ? matSeta : matSolido);
+                Pintable(g.GetComponent<MeshRenderer>(), k[1] == "NuevoDuro" ? Nuevos.duro : k[1] == "NuevoVerde" ? (k[0] != "" ? Nuevos.tapa : Nuevos.plantas) : k[0] != "" ? matTapa : k[1] == "Plantas" ? matPlantas : k[1] == "Setas" ? matSeta : matSolido);
                 g.SetActive(true);
             }
             if (T1.Mapa != 2) Suelo(padre);
@@ -533,7 +563,7 @@ namespace IntrepidBall.Editor
                 foreach (Vegetacion.Pieza p in par.Value)
                 {
                     var tipo = (M)p.tipo;
-                    if (tipo < M.Copa || tipo == M.Guijarro || tipo >= M.Losa && tipo != M.Seta) continue;
+                    if (tipo < M.Copa || tipo == M.Guijarro || tipo >= M.Losa && tipo != M.Seta && (tipo < M.Arbol || tipo == M.ZarzaB)) continue;
                     Mesh me = modelos[p.tipo]; Vector3[] vs = me.vertices; int[] ts = me.triangles; Quaternion q = Quaternion.Euler(p.giro);
                     var pr = new Vector2[vs.Length];
                     for (int i = 0; i < vs.Length; i++) { Vector3 v = p.posicion + q * Vector3.Scale(vs[i], p.tam); pr[i] = new Vector2((v.x - kx.x * v.y - X0) * PxMetro, (v.z - kx.y * v.y - Z0) * PxMetro); }
