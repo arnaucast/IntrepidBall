@@ -58,8 +58,13 @@ namespace IntrepidBall
                 float k = 1f - (1f - t) * (1f - t);
                 arbol.localPosition = inicio + hacia * k + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.7f;
                 arbol.localRotation = Quaternion.AngleAxis(grados * k, Vector3.up) * giro;
+                foreach (Transform z in arbol) z.localScale = Vector3.one * (1f - k); // la zarza se suelta y se deshace
                 yield return null;
             }
+            // Donde queda, estorba: es un tronco como los demás, que se salta.
+            arbol.localPosition = inicio + hacia;
+            arbol.localRotation = Quaternion.AngleAxis(grados, Vector3.up) * giro;
+            foreach (Collider c in GetComponentsInChildren<Collider>()) c.enabled = true;
         }
 
         IEnumerator Caida()

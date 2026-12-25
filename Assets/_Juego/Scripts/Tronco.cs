@@ -14,6 +14,7 @@ namespace IntrepidBall
         [Tooltip("Balsa: segundos encima antes de salir")] public float arranque = 0.5f;
         [Tooltip("Balsa: metros que se puede apartar del centro del río")] public float desvioMaximo = 1.7f;
         [Tooltip("Balsa: rocas del río. Chocar la frena y la aparta, nada más")] public Vector3[] rocas = new Vector3[0];
+        [Tooltip("Balsa: por dónde llega otra si te has caído, y por dónde se va la que dejaste")] public Vector3[] llegada = new Vector3[0], salida = new Vector3[0];
         [Tooltip("Balsa: lo que se inclina con tu peso")] public Transform visual;
 
         Rigidbody cuerpo;
@@ -72,15 +73,17 @@ namespace IntrepidBall
 
             encima = pisado ? encima + dt : 0f;
             abandonada = pisado ? 0f : abandonada + dt;
-            if (!pisado && abandonada > 1.2f && avance > 0f && Juego.Instancia.bola.EnSuelo)
+            if (viniendo >= 0f) { Venir(dt); return; }
+            Bola quien = Juego.Instancia.bola;
+            // Donde la dejas se queda. Solo si te has caído y estás otra vez en la orilla de salida viene otra por el río.
+            if (!pisado && abandonada > 0.4f && avance > 0f && quien.EnSuelo && quien.transform.position.z < camino[0].z)
             {
-                // Vuelve sola al embarcadero para el siguiente intento.
+                StartCoroutine(Perderse(Instantiate(visual.gameObject, visual.position, visual.rotation).transform, avance));
                 avance = marcha = desvio = lateral = 0f;
                 ultimaRoca = -1;
-                Punto(0f, out Vector3 q, out Quaternion g);
-                transform.SetPositionAndRotation(q, g);
-                cuerpo.position = q;
-                cuerpo.rotation = g;
+                viniendo = 0f;
+                transform.position = llegada[0];
+                cuerpo.position = llegada[0];
                 lineal = Vector3.zero;
                 giro = 0f;
                 return;
@@ -118,6 +121,47 @@ namespace IntrepidBall
             pisado = false;
         }
 
+        float viniendo = -1f;
+
+        /// Otra balsa baja por el río y se arrima al embarcadero.
+        void Venir(float dt)
+        {
+            viniendo = Mathf.Min(1f, viniendo + dt / 2.6f);
+            float k = 1f - (1f - viniendo) * (1f - viniendo);
+            Vector3 antes = cuerpo.position, p = En(llegada, k * Largo(llegada));
+            Punto(0f, out _, out Quaternion g);
+            p.y = inicio.y - hundido + Mathf.Sin(Time.time * 1.6f + inicio.z) * 0.03f;
+            lineal = new Vector3(p.x - antes.x, 0f, p.z - antes.z) / dt;
+            giro = 0f;
+            cuerpo.MovePosition(p);
+            cuerpo.MoveRotation(Quaternion.Euler(0f, 50f * (1f - k), 0f) * g);
+            pisado = false;
+            if (viniendo >= 1f) viniendo = -1f;
+        }
+
+        /// La que dejaste sigue río abajo hasta perderse.
+        System.Collections.IEnumerator Perderse(Transform t, float s)
+        {
+            float fin = Largo(camino), total = fin + Largo(salida);
+            for (; s < total; s += velocidad * Time.deltaTime)
+            {
+                Vector3 p = s < fin ? En(camino, s) : En(salida, s - fin), d = p - t.position;
+                p.y = t.position.y;
+                d.y = 0f;
+                t.position = Vector3.MoveTowards(t.position, p, velocidad * 2f * Time.deltaTime);
+                if (d.sqrMagnitude > 0.0001f) t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(d), 2f * Time.deltaTime);
+                yield return null;
+            }
+            Destroy(t.gameObject);
+        }
+
+        static float Largo(Vector3[] l)
+        {
+            float r = 0f;
+            for (int i = 1; i < l.Length; i++) r += Vector3.Distance(l[i - 1], l[i]);
+            return r;
+        }
+
         void Punto(float s, out Vector3 p, out Quaternion q)
         {
             p = En(s);
@@ -126,7 +170,9 @@ namespace IntrepidBall
             q = Quaternion.LookRotation(d);
         }
 
-        Vector3 En(float s)
+        Vector3 En(float s) => En(camino, s);
+
+        static Vector3 En(Vector3[] camino, float s)
         {
             for (int i = 1; i < camino.Length; i++)
             {

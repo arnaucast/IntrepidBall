@@ -136,9 +136,9 @@ namespace IntrepidBall.Editor
             d.arbol.gameObject.AddComponent<Superficie>().suelo = Suelo.Madera;
             var m = new Malla(); Bosque.Zarza(m, 7, .8f, 33); Mesh zarza = m.Guardar("ZarzaPaso");
             foreach (float x in new[] { -2.6f, -.4f, 1.9f }) Bosque.Objeto("Zarza", d.arbol, zarza, mColor, new Vector3(x, .35f, 0));
-            d.seAparta = true; d.golpea = false; d.seHunde = false; d.hacia = new Vector3(-6.4f, -.1f, 2.4f); d.grados = -62; d.segundosCaida = .75f;
+            d.seAparta = true; d.golpea = false; d.seHunde = false; d.hacia = new Vector3(-6.4f, -.34f, 2.4f); d.grados = -62; d.segundosCaida = .75f;
             Ciervo ci = CrearCiervo(new Vector3(1.4f, 0, 73.6f), 190, 1); ci.cojera = .8f;
-            CiervoGuion gu = Guion(PapelCiervo.Abre, ci, 58, 5, new Vector3(1, 0, 70.6f), new Vector3(2.6f, 0, 74), new Vector3(6.5f, .6f, 78), new Vector3(11, 1.2f, 84));
+            CiervoGuion gu = Guion(PapelCiervo.Abre, ci, 58, 5, new Vector3(1, 0, 70.6f), new Vector3(3.4f, 0, 74.4f), new Vector3(6.8f, .8f, 77), new Vector3(11, 1.2f, 84));
             gu.estorbo = d;
         }
 

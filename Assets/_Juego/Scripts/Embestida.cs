@@ -12,15 +12,52 @@ namespace IntrepidBall
         [Tooltip("La rama de al lado, por la que corre mientras vuelas")] public Vector3[] carril;
         [Tooltip("Metro en el que aparece y metro donde se acaba la rama")] public float despierta, borde;
         public Derribo[] arboles;
+        [Tooltip("Trozos de la gran rama: se parten detrás del ciervo")] public Transform[] trozos = new Transform[0];
+        [Tooltip("Metro en el que acaba cada trozo")] public float[] acaba = new float[0];
         public float velocidad = 7.4f;
 
         enum Fase { Oculto, Persigue, Duda, Carril }
         Fase fase;
         float cambia, z;
         bool dudo, moria;
-        int arbol;
+        int arbol, roto;
 
-        void Start() => ciervo.gameObject.SetActive(false);
+        Vector3[] pie;
+
+        void Start()
+        {
+            ciervo.gameObject.SetActive(false);
+            pie = System.Array.ConvertAll(trozos, t => t.position);
+        }
+
+        void Rehacer()
+        {
+            StopAllCoroutines();
+            for (int i = 0; i < trozos.Length; i++)
+            {
+                trozos[i].gameObject.SetActive(true);
+                trozos[i].SetPositionAndRotation(pie[i], Quaternion.identity);
+                foreach (Collider c in trozos[i].GetComponentsInChildren<Collider>()) c.enabled = true;
+            }
+            roto = 0;
+        }
+
+        /// La rama cruje detrás de los dos: ya no hay vuelta atrás.
+        IEnumerator Partir(Transform t)
+        {
+            Sonido.TocarEn(Efecto.Derrumbe, t.position + Vector3.forward * 4f, 0.8f, 1.2f);
+            Juego.Instancia.camara.Temblar(0.35f);
+            Vector3 p = t.position;
+            for (float s = 0f; s < 0.35f; s += Time.deltaTime) { t.position = p + new Vector3(Mathf.Sin(s * 70f) * 0.06f, -s * 0.4f, 0f); yield return null; }
+            foreach (Collider c in t.GetComponentsInChildren<Collider>()) c.enabled = false;
+            for (float s = 0f; s < 1.6f; s += Time.deltaTime)
+            {
+                t.position = p + Vector3.down * (0.14f + 7f * s * s);
+                t.rotation = Quaternion.Euler(-14f * s, 0f, 6f * s);
+                yield return null;
+            }
+            t.gameObject.SetActive(false);
+        }
 
         static Vector3 En(Vector3[] l, float z)
         {
@@ -44,6 +81,7 @@ namespace IntrepidBall
         {
             Juego j = Juego.Instancia;
             if (j.Muriendo) { moria = true; return; }
+            if (j.Terminado && roto > 0) { Rehacer(); return; } // con la luz de vuelta, todo rebrota
             if (moria)
             {
                 moria = false;
@@ -51,6 +89,7 @@ namespace IntrepidBall
                 arbol = 0;
                 ciervo.gameObject.SetActive(false);
                 foreach (Derribo d in arboles) d.Levantar();
+                Rehacer();
             }
             Vector3 b = j.bola.transform.position;
             float dt = Time.deltaTime, ultimo = carril[carril.Length - 1].z;
@@ -65,6 +104,7 @@ namespace IntrepidBall
 
             ciervo.Mira = b;
             float lejos = b.z - z;
+            while (roto < trozos.Length && z > acaba[roto] + 0.8f && b.z > acaba[roto] + 1.5f) StartCoroutine(Partir(trozos[roto++]));
             switch (fase)
             {
                 case Fase.Persigue:

@@ -20,12 +20,14 @@ namespace IntrepidBall
         [Tooltip("Balanceo: metros a cada lado")] public float recorrido = 2.7f;
         [Tooltip("Medio largo y grosor de lo que pincha")] public float medio = 1.2f, radio = 0.42f;
         [Tooltip("Golpea un poco menos de lo que se ve")] public float perdon = 0.14f;
+        [Tooltip("Giro: solo tiene un brazo, y con qué fuerza aparta")] public bool unBrazo;
+        public float fuerza = 8f;
         [Tooltip("Empuja en vez de pinchar (ramas del río)")] public bool empuja;
 
         Rigidbody cuerpo;
         Vector3 inicio;
-        float calmaHasta, vivo = 1f, angulo, fuera;
-        bool asomado, retirada;
+        float vivo = 1f, angulo, fuera;
+        bool asomado, retirada, dormida;
 
         void Awake()
         {
@@ -34,15 +36,15 @@ namespace IntrepidBall
             angulo = desfase * 360f;
         }
 
-        /// La flor de luz la duerme un rato.
-        public void Calmar(float segundos) => calmaHasta = Time.time + segundos;
+        /// La flor de luz la cierra mientras le llega su luz.
+        public void Dormir(bool si) => dormida = si;
         /// Al final del nivel se marchita para siempre.
         public void Retirar() => retirada = true;
 
         void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
-            vivo = Mathf.MoveTowards(vivo, retirada || Time.time < calmaHasta ? 0f : 1f, dt * 1.6f);
+            vivo = Mathf.MoveTowards(vivo, retirada || dormida ? 0f : 1f, dt * 1.6f);
             float ciclo = Mathf.Repeat(Sonido.Pulso / pulsos + desfase, 1f);
             Bola bola = Juego.Instancia.bola;
             switch (tipo)
@@ -67,8 +69,10 @@ namespace IntrepidBall
                     Quaternion q = Quaternion.Euler(0f, angulo, 0f);
                     if (cuerpo != null) { cuerpo.MoveRotation(q); break; }
                     transform.rotation = q;
-                    // La flor la frena, pero sus púas pinchan siempre.
-                    if (!retirada) Pinchar(bola, transform.position - transform.right * medio, transform.position + transform.right * medio);
+                    // Dormida, se recoge hacia el tocón y deja pasar.
+                    float brazo = 0.22f + 0.78f * vivo;
+                    if (visual != transform) visual.localScale = new Vector3(brazo, brazo, brazo);
+                    if (vivo > 0.6f) Pinchar(bola, transform.position - transform.right * (unBrazo ? 0f : medio * brazo), transform.position + transform.right * medio * brazo);
                     break;
                 case TipoTrampa.Borde:
                     Vector3 d = bola.transform.position - transform.position;
@@ -87,7 +91,7 @@ namespace IntrepidBall
             float cerca = radio + Bola.Radio - perdon;
             Vector3 d = p - c;
             if (tipo == TipoTrampa.Brote) d.y = 0f;
-            if (d.sqrMagnitude < cerca * cerca) Juego.Instancia.Golpe(c);
+            if (d.sqrMagnitude < cerca * cerca) Juego.Instancia.Golpe(c, fuerza);
         }
     }
 }

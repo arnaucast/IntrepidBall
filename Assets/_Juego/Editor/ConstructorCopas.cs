@@ -7,7 +7,8 @@ using M = IntrepidBall.Editor.Bosque.M;
 namespace IntrepidBall.Editor
 {
     /// Monta el nivel 2, las copas. Una sola idea, planear con la hoja:
-    /// 1 aprender con ramas debajo, 2 corrientes de aire, 3 zarzas que rompen la hoja, 4 el gran vuelo con el ciervo detrás.
+    /// 1 aprender con ramas que te lanzan, 2 la subida de corriente en corriente, 3 el tronco hueco a oscuras,
+    /// 4 la tormenta con ráfagas y pájaros, 5 la gran rama que se parte y el gran vuelo con el ciervo.
     /// Regla del nivel: la madera se pisa; las hojas de abajo, no.
     public static partial class ConstructorNivel1
     {
@@ -17,18 +18,23 @@ namespace IntrepidBall.Editor
         public static void ConstruirCopas()
         {
             var escena = Empezar(2);
-            Juego juego = CrearJuego("bosque2a", 85, 62, new Vector3(0, .6f, -.8f));
+            Juego juego = CrearJuego("bosque2b", 90, 68, new Vector3(0, .6f, -.8f));
             juego.alturaMuerte = -7;
             juego.despiertaHasta = 190; juego.segundosVuelta = 3.2f;
 
-            Aprender(); Corrientes(); ZarzasEnElAire(); GranVuelo(juego);
+            Aprender(); LaSubida(); TroncoHueco(); LaTormenta(); GranVuelo(juego);
             Sitio(Lugar.Copas, new Vector3(0, 0, 125), new Vector3(40, 40, 300));
             Mar();
             Terminar(escena, EscenaCopas, juego);
 
             Ambiente a = juego.ambiente; a.enabled = false;
             a.sol = Por(Lin("FFE2B0"), 1.3f); a.cielo = Por(Lin("A6CBD6"), .55f); a.suelo = Por(Lin("4A6A50"), .5f);
-            a.niebla = Lin("28606C"); a.borde = Lin("153A44"); a.alturaNiebla = -3.2f; a.densidadNiebla = .5f; a.abismo = 0;
+            a.niebla = Lin("5C9CA6"); a.borde = Lin("2A5A62"); a.alturaNiebla = -1.3f; a.densidadNiebla = .23f; a.abismo = 0; a.sigue = true;
+            Ambiente.Tramo Luz(float z, string sol, float ks, string cielo, float kc, string niebla, string borde) => new Ambiente.Tramo { z = z, sol = Por(Lin(sol), ks), cielo = Por(Lin(cielo), kc), suelo = Por(Lin("4A6A50"), .5f), niebla = Lin(niebla), borde = Lin(borde) };
+            a.tramos = new[] { Luz(48, "FFE2B0", 1.3f, "A6CBD6", .55f, "5C9CA6", "2A5A62"), Luz(66, "FFEBC0", 1.5f, "BFE0E8", .62f, "86BCC4", "4A7E88"), Luz(89, "FFEBC0", 1.5f, "BFE0E8", .62f, "86BCC4", "4A7E88"),
+                Luz(98, "C8B090", .9f, "8098A0", .5f, "14262C", "0A1418"), Luz(126, "C8B090", .9f, "8098A0", .5f, "14262C", "0A1418"), Luz(136, "AFC0D8", .85f, "8FA6BE", .55f, "35485C", "141E2A"), Luz(178, "AFC0D8", .85f, "8FA6BE", .55f, "35485C", "141E2A"),
+                Luz(192, "FFC890", 1.45f, "D0B8C8", .6f, "B07A72", "5A3440"), Luz(236, "FFD6A0", 1.6f, "D8C8D8", .65f, "C89484", "6A4048") };
+            a.tormenta = new Vector2(133, 183); a.lluvia = Lluvia();
             a.enabled = true;
             Object.FindAnyObjectByType<Camera>().backgroundColor = new Color32(52, 104, 114, 255);
             UnityEditor.SceneManagement.EditorSceneManager.SaveScene(escena, EscenaCopas);
@@ -39,7 +45,9 @@ namespace IntrepidBall.Editor
         static void Aprender()
         {
             Grupo("1 Aprender a planear");
-            Tocon(0, 0, 0, 3.3f);
+            // El mismo tocón del final del nivel 1: sales de entre las hojas, encima de las copas.
+            Tocon(0, 0, 0, 3.3f); Mosaico(0, 0, .05f); HojasAlrededor(new Vector3(0, 0, 0), .4f, 3, 2.6f);
+            var crece = Vacio("Hojas que se apartan", Vector3.zero).AddComponent<Crecer>(); crece.hojas = tapaHojas;
             RamaGrande(1.45f, 0, 0, 2, -.9f, 0, 8, .6f, 0, 15);
             Luz(-.6f, 6);
             // El ciervo, peor que ayer: te mira y se va.
@@ -47,121 +55,196 @@ namespace IntrepidBall.Editor
             Ciervo c = CrearCiervo(new Vector3(4.85f, .3f, 13.4f), 235, 2); c.cojera = .5f;
             Guion(PapelCiervo.Asoma, c, 5.5f, 5.5f, Vector3.zero, new Vector3(4.7f, .3f, 15), new Vector3(6, .3f, 19.5f), new Vector3(7.6f, .3f, 24), new Vector3(12, -5, 30));
             HojaSuelta(0, .75f, 10.6f);
-            Cartel(.3f, 0, 13.4f, "Salta y mantén Espacio en el aire: planeas", 5, "Toca para saltar y mantén el dedo: planeas", 3.6f, .15f);
 
             RamaGrande(2, .8f, -2.6f, 13.8f, 1, -2.6f, 21.4f);
             Saltador(1, -2.6f, 20, 5.6f);
             Vuelo(.6f, 1.7f, 16.2f, 1, .9f, 21);
             Control(.9f, 0, 23.6f);
-            RamaGrande(1.35f, 1, 0, 22.4f, 1.5f, 0, 26, -.4f, 0, 30.5f);
+            RamaGrande(1.35f, 1, 0, 22.4f, 1.5f, 0, 26, .2f, 0, 29.6f);
             Bicho(1.2f, 25.6f, .7f);
 
-            RamaGrande(2, -.6f, -2.9f, 29.2f, -.8f, -2.9f, 37.6f);
-            Saltador(-.8f, -2.9f, 36.2f, 5.9f);
-            Vuelo(-.5f, 1.8f, 32, -.8f, .4f, 37.4f);
-            Control(-.6f, -.3f, 39.6f);
-            RamaGrande(1.25f, -.8f, -.3f, 38.4f, .5f, -.3f, 42, 2.4f, -.3f, 46);
+            // La rama joven se dobla y te lanza: el primer vuelo largo. Debajo sigue habiendo red.
+            RamaQueLanza(0, 0, 29.8f, 5.2f, 5.5f);
+            Vuelo(-.1f, 6.2f, 38, -1.8f, 2.6f, 51);
+            Luz(-.2f, 36.5f, 5); Luz(-.6f, 41, 4.4f); Luz(-1.1f, 45.5f, 3.4f);
+            RamaGrande(2, -.4f, -2.9f, 29.2f, -.8f, -2.9f, 37, -1.2f, -2.9f, 46);
+            Saltador(-1.1f, -2.9f, 44.4f, 5.9f);
             // Quien se cae puede encontrar esto: la rama de abajo sigue hacia la izquierda.
             Transform fuera = grupo;
             foreach (var (x, z, k) in new[] { (-2.4f, 32.4f, .13f), (-2.6f, 35.6f, .15f), (-3.4f, 32.8f, .18f), (-3.8f, 35.8f, .2f) }) SetaDeLuz(x, -2.95f, z, k);
             for (int i = 0; i < 7; i++) Bosque.Frondosa(new Vector3(-6.2f - i * .85f, -1.7f + .3f * (i % 2), 34.2f + (i % 3 - 1) * 1.1f + i * .25f), 1.15f, false, "tunel");
-            Revelar(new Vector3(-4.4f, -2, 34.2f), new Vector3(1.2f, 3, 3.6f), "1b Rama escondida", tapaTunel);
+            Revelar(new Vector3(-7.6f, -2, 35.2f), new Vector3(7.6f, 3, 6), "1b Rama escondida", tapaTunel);
             Coger(TipoColeccionable.SkinSecreta, -10, -2.1f, 36, mSkin, .5f);
             foreach (var (x, z) in new[] { (-6.4f, 33.4f), (-7.6f, 35.6f), (-9, 34.2f), (-10.8f, 37) }) SetaDeLuz(x, -2.9f, z, .3f);
-            Regreso(-10.6f, -2.9f, 38, new Vector3(-.6f, .4f, 39.6f));
+            Regreso(-10.6f, -2.9f, 38, new Vector3(1, .7f, 25));
             grupo = fuera;
             RamaGrande(1.5f, -1.5f, -2.92f, 34.2f, -6, -2.92f, 34.2f, -10.6f, -2.92f, 38.4f);
 
-            // El primer salto sin red, y de lado.
-            Vuelo(1.4f, 1.3f, 48, -1.4f, .5f, 51.4f);
             Tocon(-2.2f, -.4f, 53.4f, 2.4f);
             Control(-2.2f, -.4f, 53);
-            Luz(-3.4f, 54, -.4f);
         }
 
-        // ---------- 2. Corrientes: el aire también es camino ----------
+        // ---------- 2. La subida: el aire también es camino, y va hacia arriba ----------
 
-        static void Corrientes()
+        static void LaSubida()
         {
-            Grupo("2 Corrientes de aire");
-            RamaGrande(1.2f, -2.2f, -.4f, 54.6f, -1.4f, -.4f, 60.4f);
-            Bicho(-1.8f, 57.4f, .7f);
-            Viento(-1, 66.2f, 2.3f, Vector3.up * 6.2f, 6);
-            Luz(-1, 66.2f, 2.6f);
-            Tocon(.6f, 1.7f, 74, 2.5f);
-            Control(.6f, 1.7f, 73.4f);
-            RamaGrande(1.2f, .6f, 1.7f, 75.6f, 1.9f, 1.7f, 81);
+            Grupo("2 La subida");
+            RamaGrande(1.2f, -1.4f, -.4f, 54.8f, 1.6f, -.4f, 57.6f);
+            Viento(3, 62, 2.3f, Vector3.up * 6.2f, 5);
+            Luz(3, 62, 1.4f); Luz(3, 62, 3.6f);
+            Tocon(-1.4f, 2.8f, 68.4f, 2.2f); Control(-1.4f, 2.8f, 67.8f);
+            Viento(-3, 74.6f, 2.2f, Vector3.up * 6.2f, 8.2f);
+            Luz(-3, 74.6f, 4.8f); Luz(-3, 74.6f, 7);
+            Tocon(1.6f, 6, 81, 2.2f); Control(1.6f, 6, 80.4f);
+            Viento(3.2f, 87.2f, 2.2f, Vector3.up * 6.2f, 11.4f);
+            Luz(3.2f, 87.2f, 8); Luz(3.2f, 87.2f, 10.2f);
+            // La cima: desde aquí se ve todo el bosque debajo.
+            Tocon(0, 9, 94.4f, 2.8f); Control(0, 9, 93.6f);
 
-            // Aviso sin peligro de lo que hará el ciervo al final: derriba un árbol lejos de ti.
-            RamaGrande(.95f, 5.3f, 1.2f, 84, 5.5f, 1.2f, 97);
-            Ciervo c = CrearCiervo(new Vector3(5.3f, 1.2f, 85.4f), 190, 2); c.cojera = .5f;
-            CiervoGuion g = Guion(PapelCiervo.Abre, c, 74.5f, 6, new Vector3(5.5f, 1.2f, 94.4f), new Vector3(5.5f, 1.2f, 97), new Vector3(9, -2, 104), new Vector3(13, -7, 110));
-            g.estorbo = ArbolQueCae(5.8f, 96.6f, Vector3.left, 0);
-
-            // Viento de lado
-            Viento(1, 86, 4.6f, new Vector3(-3.4f, 0, 0), 5);
-            Vuelo(2.2f, 3, 84, 1.2f, 1.9f, 88.6f);
-            Control(1, 1.1f, 91);
-            RamaGrande(1.35f, 1.2f, 1.1f, 89.8f, -.5f, 1.1f, 96);
-
-            // Dos corrientes en zigzag
-            Viento(-2.4f, 102, 2.1f, Vector3.up * 6.2f, 6.2f); Viento(2.3f, 109, 2.1f, Vector3.up * 6.2f, 6.4f);
-            Luz(-2.4f, 102, 3); Luz(2.3f, 109, 3.6f);
-            // La gema: desde arriba del todo de la primera corriente, hacia la izquierda.
+            // La gema: desde arriba del todo de la segunda corriente, hacia la izquierda.
             Transform fuera = grupo;
-            foreach (var (x, y, z) in new[] { (-4.6f, 4.2f, 102.6f), (-5.4f, 4, 103.2f) }) { Bosque.Brillar(new Vector3(x, y, z), 1.6f, "40FFA0", .6f); }
-            Luz(-4.4f, 102.6f, 4.4f);
-            for (int i = 0; i < 9; i++) Bosque.Frondosa(new Vector3(-7.6f - (i % 3) * 1.5f, 4.6f + .3f * (i % 2), 101.6f + i / 3 * 1.6f), 1.25f, false, "gema");
-            Revelar(new Vector3(-5.8f, 4.5f, 103), new Vector3(1.4f, 7, 6), "2b Nido escondido", tapaGema);
-            Coger(TipoColeccionable.Gema, -9.6f, 3.6f, 103.4f, mGema, .6f);
-            Regreso(-9.8f, 2.8f, 105, new Vector3(0, 3.8f, 116));
+            foreach (var (x, y, z) in new[] { (-5.2f, 6.2f, 75.2f), (-6, 6, 75.8f) }) Bosque.Brillar(new Vector3(x, y, z), 1.6f, "40FFA0", .6f);
+            Luz(-5, 75.2f, 6.4f);
+            for (int i = 0; i < 9; i++) Bosque.Frondosa(new Vector3(-8.2f - (i % 3) * 1.5f, 6.6f + .3f * (i % 2), 74.2f + i / 3 * 1.6f), 1.25f, false, "gema");
+            Revelar(new Vector3(-6.4f, 6.5f, 75.6f), new Vector3(1.4f, 7, 6), "2b Nido escondido", tapaGema);
+            Coger(TipoColeccionable.Gema, -10.2f, 5.6f, 76, mGema, .6f);
+            Regreso(-10.4f, 4.8f, 77.6f, new Vector3(1.6f, 6.7f, 80.6f));
             grupo = fuera;
-            Tocon(-9.4f, 2.8f, 103.6f, 2.5f);
+            Tocon(-10, 4.8f, 76.2f, 2.5f);
         }
 
-        // ---------- 3. Zarzas: te quedas sin hoja y hay que coger otra al vuelo ----------
+        // ---------- 3. El tronco hueco: bajar planeando a oscuras, entre zarzas ----------
 
-        static void ZarzasEnElAire()
+        /// Altura a la que se vuela dentro del tronco.
+        static float Bajada(float z) => 9.6f - (z - 97) * .22f;
+
+        static void TroncoHueco()
         {
-            Grupo("3 Zarzas en el aire");
-            Tocon(0, 3.1f, 116.4f, 2.6f);
-            Control(0, 3.1f, 115.8f);
-            RamaGrande(1.3f, 0, 3.1f, 118.2f, -.8f, 3.1f, 123);
-            Matojo(1.3f, 3, 119.6f, .8f); Matojo(-2, 3, 121.8f, .8f);
-            // Con red debajo: aquí se aprende que la zarza rompe la hoja.
-            Cortina(-.2f, 5.6f, 127);
-            HojaSuelta(-.1f, 3.7f, 129.6f, 1.6f);
-            RamaGrande(2, -.4f, -1.6f, 125, 0, -1.6f, 133.8f);
-            Saltador(0, -1.6f, 132.4f, 5.4f);
-            Control(.1f, .8f, 136);
-            RamaGrande(1.35f, 0, .8f, 134.8f, 1.5f, .8f, 141);
+            Grupo("3 El tronco hueco");
+            const float Z0 = 98.4f, Z1 = 134.6f, R = 5;
+            var m = new Malla(); var dura = new Malla(); const int N = 46, L = 22;
+            for (int i = 0; i <= N; i++)
+            {
+                float z = Mathf.Lerp(Z0, Z1, i / (float)N), y = Bajada(z) + 1.4f;
+                for (int j = 0; j <= L; j++)
+                {
+                    float a = Mathf.Lerp(-.42f, Mathf.PI + .42f, j / (float)L), ca = Mathf.Cos(a), sa = Mathf.Sin(a), rr = R * (1 + .07f * (Fb(j * .9f, z * .35f) - .5f)) + (i == 0 || i == N ? .3f * Hs(j, i) : 0);
+                    var p = new Vector3(ca * rr, y - sa * rr, z); var n = new Vector3(-ca, sa, 0);
+                    float veta = Fb(j * 1.7f, z * .16f + 4); Color c = Por(Color.Lerp(Lin("5A3A24"), Lin("B07A48"), Ss(.3f, .7f, veta)), .5f + .7f * Ss(1, -.35f, sa));
+                    m.V(p, n, c); dura.V(p, n, Color.white);
+                }
+            }
+            for (int i = 0; i < N; i++) for (int j = 0; j < L; j++) { int k = i * (L + 1) + j; Vector3 f = m.n[k]; foreach (Malla q in new[] { m, dura }) { q.Tri(k, k + 1, k + L + 2, f); q.Tri(k, k + L + 2, k + L + 1, f); } }
+            // El borde del tronco, claro y ancho: se ve dónde empieza la pared.
+            foreach (int e in new[] { 0, L })
+                for (int i = 0; i < N; i++)
+                {
+                    int k = i * (L + 1) + e; Vector3 a = m.v[k], b = m.v[k + L + 1], o = new Vector3(Mathf.Sign(a.x) * 1.1f, -.25f, 0);
+                    m.Cara(Por(Lin("8E9A4A"), .8f + .4f * Hs(i, e)), Vector3.up, a, b, b + o, a + o);
+                }
+            GameObject g = Bosque.Objeto("Tronco hueco", grupo, m.Guardar("TroncoHueco"), mColor);
+            g.AddComponent<MeshCollider>().sharedMesh = dura.Guardar("ChoqueTroncoHueco"); g.AddComponent<Superficie>().suelo = Suelo.Madera;
+            for (int i = 0; i < 16; i++) { float z = Z0 + 1 + i * 2.2f; foreach (int l in new[] { -1, 1 }) Bosque.Frondosa(new Vector3(l * (6.3f + .5f * Hs(i, l)), Bajada(z) + 2.6f, z), .8f + .4f * Hs(l, i), false); }
 
-            // Muros de zarza a los lados: hay que ir de hueco en hueco.
-            Muro(-6.4f, -.4f, 3, 146.2f); Muro(.9f, 6.4f, 4, 153);
-            Viento(3, 147.4f, 2.2f, Vector3.up * 6.8f, 4.6f);
-            Luz(3, 147.4f, 2.4f); Luz(-2, 153, 2.6f);
-            HojaSuelta(-2.4f, 1.6f, 150.6f, 1.3f);
-            Tocon(-1.8f, .4f, 160, 2.5f);
-            Control(-1.8f, .4f, 159.4f);
-            RamaGrande(1.25f, -1.8f, .4f, 161.8f, 0, .4f, 166.6f);
-
-            // Dos cortinas seguidas y una corriente en medio
-            Cortina(0, 3, 170.6f);
-            HojaSuelta(0, 1, 173.1f, 1.6f);
-            Viento(0, 175.8f, 2.3f, Vector3.up * 6.6f, 4.6f);
-            Cortina(0, 4.4f, 179.4f);
-            HojaSuelta(0, 1.7f, 182, 1.7f);
+            // El fondo está lleno de zarza.
+            float zm = (Z0 + Z1) / 2, largo = Z1 - Z0;
+            Zona suelo = Zona(TipoZona.Peligro, new Vector3(0, Bajada(zm) - 3.1f, zm), new Vector3(6.4f, 1, largo + .6f)); suelo.transform.rotation = Quaternion.Euler(Mathf.Atan(.22f) * Mathf.Rad2Deg, 0, 0);
+            Mesh mata = Marana("MaranaCopas", 9, 1, .85f, 5, "B8608C");
+            for (int i = 0; i < 26; i++) { float z = Z0 + 1 + i * 1.36f; Bosque.Objeto("Zarza del fondo", grupo, mata, mColor, new Vector3((i % 3 - 1) * 1.7f + Hs(i, 4) - .5f, Bajada(z) - 3.3f, z)).transform.localScale = Vector3.one * (1.2f + .4f * Hs(i, 5)); }
+            // Matas a un lado y al otro: se va de hueco en hueco.
+            Muro(-4.9f, -.3f, Bajada(105) + .4f, 105); Muro(.3f, 4.9f, Bajada(113) + .4f, 113); Muro(-4.9f, -.3f, Bajada(121) + .4f, 121); Muro(.3f, 4.9f, Bajada(129) + .4f, 129);
+            Luz(2.4f, 105, Bajada(105) - .6f); Luz(-2.4f, 113, Bajada(113) - .6f); Luz(2.4f, 121, Bajada(121) - .6f); Luz(-2.2f, 129, Bajada(129) - .6f);
+            HojaSuelta(1.6f, Bajada(108.4f) - .6f, 108.4f, 1.3f); HojaSuelta(-1.6f, Bajada(124.4f) - .6f, 124.4f, 1.3f);
+            Viento(0, 117, 2, Vector3.up * 6.2f, Bajada(117) + 1.8f, Bajada(117) - 3);
+            for (int i = 0; i < 15; i++) { float z = Z0 + 2 + i * 2.35f; int l = i % 2 * 2 - 1; SetaDeLuz(l * 3.9f, Bajada(z) - .5f, z, .13f + .06f * Hs(i, 6)); }
+            Zona cueva = Zona(TipoZona.Cueva, new Vector3(0, 5, zm + 1), new Vector3(12, 24, largo - 5)); cueva.oscuridad = .58f; cueva.alcance = 10;
+            Sitio(Lugar.Cueva, new Vector3(0, 5, zm), new Vector3(12, 24, largo));
+            Tocon(0, .2f, 138.6f, 2.8f); Control(0, .2f, 138);
         }
 
-        // ---------- 4. El gran vuelo ----------
+        // ---------- 4. La tormenta: el viento cambia de lado y los pájaros te suben ----------
+
+        static void LaTormenta()
+        {
+            Grupo("4 La tormenta");
+            // Aviso sin peligro de lo que hará el ciervo al final: derriba un árbol lejos de ti.
+            RamaGrande(.95f, 5.6f, -.6f, 141, 5.8f, -.6f, 154);
+            Ciervo c = CrearCiervo(new Vector3(5.6f, -.6f, 142.4f), 190, 2); c.cojera = .5f;
+            CiervoGuion g = Guion(PapelCiervo.Abre, c, 137, 6, new Vector3(5.8f, -.6f, 151.4f), new Vector3(5.8f, -.6f, 154), new Vector3(9, -3, 161), new Vector3(13, -7, 167));
+            g.estorbo = ArbolQueCae(6.1f, 153.6f, Vector3.left, 0);
+
+            PajaroQueSube(-.6f, .2f, 147.4f); // el primero, justo delante y sin prisa
+            Luz(-.6f, 150.4f, 3.8f);
+            Tocon(-1, 0, 158, 2.4f); Control(-1, 0, 157.4f);
+            PajaroQueSube(1.6f, 0, 166.4f);
+            Luz(1.2f, 169.6f, 3.6f);
+            Tocon(.6f, 0, 174.4f, 2.2f); Control(.6f, 0, 173.8f);
+            PajaroQueSube(-1.4f, 0, 181.4f);
+            Rafagas(0, 152, 22, 3.6f); Rafagas(0, 176, 22, 4.2f);
+        }
+
+        /// Un trozo de cielo en el que el viento sopla a un lado y luego al otro.
+        static void Rafagas(float x, float z, float largo, float fuerza)
+        {
+            Zona v = Zona(TipoZona.Viento, new Vector3(x, 2, z), new Vector3(16, 16, largo)); GameObject g = v.gameObject; g.name = "Ráfagas"; Object.DestroyImmediate(v);
+            var r = g.AddComponent<Rafaga>(); r.fuerza = fuerza;
+            r.derecha = HojasDeViento(new Vector3(x, 2.4f, z), 6, Vector3.right, largo / 2); r.izquierda = HojasDeViento(new Vector3(x, 2.4f, z), 6, Vector3.left, largo / 2);
+        }
+
+        static void PajaroQueSube(float x, float y, float z)
+        {
+            GameObject g = Vacio("Pájaro que te sube", new Vector3(x, y, z)); var c = g.AddComponent<SphereCollider>(); c.isTrigger = true; c.radius = .95f; g.AddComponent<Rigidbody>().isKinematic = true;
+            var e = g.AddComponent<Enemigo>(); e.tipo = TipoEnemigo.Flotador; e.alturaRebote = 5; e.visual = Vacio("Visual", g.transform.position).transform; e.visual.SetParent(g.transform);
+            // Colores de la seta y la rana: rojo con lunares quiere decir que rebota.
+            Color color = Lin("E23A2C"); var m = new Malla(); PintaPajaro(m, color);
+            foreach (var (px, pz) in new[] { (0f, -.05f), (.09f, .1f), (-.09f, .08f), (.08f, -.18f), (-.08f, -.17f) }) m.Esfera(new Vector3(px, .425f - Mathf.Abs(px) * .5f, pz), new Vector3(.04f, .02f, .04f), Lin("FFF2D8"), 7, 4);
+            var ala = new Malla(); PintaAla(ala, color); Mesh a = ala.Guardar("Ala_Sube");
+            Transform cuerpo = Bosque.Objeto("Cuerpo", e.visual, m.Guardar("PajaroSube"), mColor).transform; cuerpo.localScale = Vector3.one * 2.5f; cuerpo.localPosition = Vector3.down * .6f; cuerpo.localRotation = Quaternion.identity;
+            var v = cuerpo.gameObject.AddComponent<Ave>();
+            v.alaDerecha = Bosque.Objeto("Ala derecha", cuerpo, a, mColor, new Vector3(.08f, .3f, .05f)).transform; v.alaIzquierda = Bosque.Objeto("Ala izquierda", cuerpo, a, mColor, new Vector3(-.08f, .3f, .05f)).transform; v.alaIzquierda.localScale = new Vector3(-1, 1, 1);
+            Bosque.Objeto("Resplandor", e.visual, cuadro, mBrillo, Vector3.down * .4f).transform.localScale = Vector3.one * 4.6f;
+        }
+
+        /// Rama joven sujeta por un extremo. Se dobla al pisar la punta y te lanza.
+        static void RamaQueLanza(float x, float y, float z, float largo, float altura)
+        {
+            GameObject g = Vacio("Rama que lanza", new Vector3(x, y, z)); var rb = g.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.Interpolate;
+            var m = new Malla(); Vector2[] b = Contorno(.9f, 1, 16, 5, .04f);
+            m.Tubo(new[] { new Vector3(0, -.3f, -.6f), new Vector3(.05f, -.26f, largo * .4f), new Vector3(-.03f, -.24f, largo * .75f), new Vector3(0, -.22f, largo) }, .5f, .3f, 10, Lin("8FB048"), true, .12f);
+            for (int i = 0; i < 4; i++) { float t = .8f + i * .5f; foreach (int l in new[] { -1, 1 }) m.Tubo(new[] { new Vector3(0, -.25f, t), new Vector3(l * .5f, -.12f, t + .5f), new Vector3(l * .95f, -.1f, t + 1.1f) }, .1f, .05f, 5, Lin("8FB048")); }
+            // Una hoja ancha en la punta, roja y con lunares como todo lo que rebota.
+            for (int i = 0; i < 16; i++) b[i] = new Vector2(b[i].x * 1.35f, b[i].y * 1.5f + largo - 1.5f);
+            m.Prisma(b, -.14f, 0, .06f, Lin("E23A2C"), Lin("9A2A20"));
+            foreach (var (px, pz, r) in new[] { (0f, 0f, .3f), (.7f, .5f, .17f), (-.65f, .55f, .2f), (.6f, -.65f, .2f), (-.7f, -.5f, .16f), (.05f, 1, .14f), (0f, -1f, .13f) }) m.Esfera(new Vector3(px, 0, largo - 1.5f + pz), new Vector3(r, .025f, r), Lin("FFF2D8"), 9, 4);
+            Bosque.Objeto("Visual", g.transform, m.Guardar("RamaQueLanza"), mColor);
+            var c = g.AddComponent<BoxCollider>(); c.size = new Vector3(2.4f, .5f, largo + .8f); c.center = new Vector3(0, -.25f, largo / 2 - .2f);
+            g.AddComponent<Superficie>().suelo = Suelo.Madera; g.AddComponent<RamaElastica>().altura = altura;
+        }
+
+        static ParticleSystem Lluvia()
+        {
+            grupo = null; GameObject o = Vacio("Lluvia", new Vector3(0, 8, 150)); var s = o.AddComponent<ParticleSystem>(); s.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var m = s.main; m.loop = true; m.simulationSpace = ParticleSystemSimulationSpace.World; m.maxParticles = 220; m.startSpeed = 0; m.startLifetime = .7f; m.startSize = .05f; m.startColor = new Color(.7f, .85f, 1, .5f);
+            var e = s.emission; e.rateOverTime = 260; e.enabled = false; var f = s.shape; f.enabled = true; f.shapeType = ParticleSystemShapeType.Box; f.scale = new Vector3(14, 1, 26);
+            var w = s.velocityOverLifetime; w.enabled = true; w.space = ParticleSystemSimulationSpace.World; w.x = new ParticleSystem.MinMaxCurve(-3); w.y = new ParticleSystem.MinMaxCurve(-24); w.z = new ParticleSystem.MinMaxCurve(-5);
+            var r = o.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = .045f; r.lengthScale = 1; r.sharedMaterial = Lamina("Aire", "brillo", "BFF6E8", 1.1f); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return s;
+        }
+
+        // ---------- 5. La gran rama se parte detrás de ti, y el gran vuelo ----------
 
         static void GranVuelo(Juego juego)
         {
-            Grupo("4 El gran vuelo");
+            Grupo("5 El gran vuelo");
             Vector3 centro = new Vector3(0, 2, 220), tam = new Vector3(26, 30, 70);
             Control(0, -.4f, Carretera + 1.4f); Control(.2f, -.4f, Salto - 3.6f);
             var rama = new[] { 0, -.4f, Carretera, 1.5f, -.4f, 194, -1.5f, -.4f, 204, .5f, -.4f, Salto };
-            RamaGrande(2.3f, rama);
+            var trozos = new List<Transform>(); float[] cortes = { Carretera, 191.5f, 197.5f, 203.5f, 208.5f, Salto }; List<Vector2> eje = Trazado1.Curva(0, Carretera, 1.5f, 194, -1.5f, 204, .5f, Salto);
+            for (int i = 1; i < cortes.Length; i++)
+            {
+                var p = new List<float>(); foreach (float z in new[] { cortes[i - 1], (cortes[i - 1] + cortes[i]) / 2, cortes[i] }) { int k = 1; while (k < eje.Count - 1 && eje[k].y < z) k++; p.Add(Mathf.Lerp(eje[k - 1].x, eje[k].x, Mathf.InverseLerp(eje[k - 1].y, eje[k].y, z))); p.Add(-.4f); p.Add(z); }
+                trozos.Add(RamaGrande(2.3f, p.ToArray()).transform);
+            }
             Matojo(2.6f, -.35f, 196.4f, 1.1f, true); Matojo(-2.9f, -.35f, 201, 1.1f, true); Matojo(.9f, -.35f, 206.6f, 1, true);
             Luz(-.4f, 197, -.4f); Luz(.6f, 203, -.4f);
 
@@ -177,6 +260,7 @@ namespace IntrepidBall.Editor
             var e = Vacio("La embestida", Vector3.zero).AddComponent<Embestida>();
             e.ciervo = CrearCiervo(new Vector3(0, -.4f, Carretera), 0, 2); e.ciervo.cojera = .15f;
             e.rama = Puntos(rama); e.carril = Puntos(carril); e.despierta = 193.5f; e.borde = Salto - .4f;
+            e.trozos = trozos.GetRange(0, trozos.Count - 1).ToArray(); e.acaba = new[] { cortes[1], cortes[2], cortes[3], cortes[4] };
             e.arboles = new[] { ArbolQueCae(-6.3f, 224.6f, Vector3.right, 209), ArbolQueCae(-6.3f, 235, Vector3.right, 223), ArbolQueCae(-6.3f, 245, Vector3.right, 232.5f) };
 
             Tocon(0, .3f, 254, 4.4f);
@@ -201,7 +285,7 @@ namespace IntrepidBall.Editor
         }
 
         /// Rama enorme por la que se rueda: casi plana por arriba. Puntos x, y, z.
-        static void RamaGrande(float medio, params float[] p)
+        static GameObject RamaGrande(float medio, params float[] p)
         {
             Vector3[] q = Puntos(p); var plano = new float[q.Length * 2]; for (int i = 0; i < q.Length; i++) { plano[i * 2] = q[i].x; plano[i * 2 + 1] = q[i].z; }
             List<Vector2> l = Trazado1.Curva(plano); float y = q[0].y; string nombre = $"RamaG_{p[2]:0}_{p[0]:0.0}_{y:0.0}".Replace(',', '.').Replace("-", "m");
@@ -247,10 +331,11 @@ namespace IntrepidBall.Editor
                 sig += 1.5f; cual++; Vector2 d = (l[i] - l[i - 1]).normalized; int lado = cual % 2 == 0 ? 1 : -1; var n = new Vector3(d.y, 0, -d.x) * lado; float r = .5f + .3f * Hs(cual, p[2]);
                 Bosque.Frondosa(new Vector3(l[i].x, y - .75f, l[i].y) + n * (medio + r * .75f), r, false);
             }
+            return g;
         }
 
         /// Árbol gigante cortado: los anillos claros se ven desde lejos como sitio donde caer.
-        static void Tocon(float x, float y, float z, float r)
+        static GameObject Tocon(float x, float y, float z, float r, bool copas = true)
         {
             string nombre = $"ToconG_{z:0}_{r:0.0}".Replace(',', '.'); Vector2[] b = Contorno(r, r, 22, z, .07f);
             var m = new Malla(); var tabla = new Malla();
@@ -267,7 +352,8 @@ namespace IntrepidBall.Editor
             GameObject g = Bosque.Objeto("Tocón gigante", grupo, m.Guardar(nombre), mColor, new Vector3(x, y, z));
             var col = g.AddComponent<MeshCollider>(); col.sharedMesh = tabla.Guardar("Choque_" + nombre); col.convex = true;
             g.AddComponent<Superficie>().suelo = Suelo.Madera;
-            for (int i = 0; i < 9; i++) { float a = i * .698f + z, k = r + .55f; Bosque.Frondosa(new Vector3(x + Mathf.Cos(a) * k, y - 1.5f - .4f * (i % 2), z + Mathf.Sin(a) * k), 1 + .25f * Hs(i, z), false); }
+            for (int i = 0; i < 9 && copas; i++) { float a = i * .698f + z, k = r + .55f; Bosque.Frondosa(new Vector3(x + Mathf.Cos(a) * k, y - 1.5f - .4f * (i % 2), z + Mathf.Sin(a) * k), 1 + .25f * Hs(i, z), false); }
+            return g;
         }
 
         /// Línea de motas verdes que enseña por dónde va el vuelo.
@@ -277,12 +363,18 @@ namespace IntrepidBall.Editor
         }
 
         /// Corriente de aire. Hacia arriba se ve como un remolino de hojas; de lado, como hojas que cruzan.
-        static void Viento(float x, float z, float radio, Vector3 empuje, float alto)
+        static void Viento(float x, float z, float radio, Vector3 empuje, float alto, float bajo = -6)
         {
-            bool sube = empuje.y > 0; const float bajo = -6;
+            bool sube = empuje.y > 0;
             Zona v = Zona(TipoZona.Viento, new Vector3(x, (bajo + alto) / 2, z), new Vector3(radio * 2, alto - bajo, radio * 2)); v.empuje = empuje;
-            if (sube) Bosque.Brillar(new Vector3(x, -.5f, z), radio * 3.6f, "D8FFF0", .42f);
-            GameObject g = Vacio(sube ? "Hojas que suben" : "Hojas que cruzan", new Vector3(x, sube ? -4 : 1.8f, z));
+            if (sube) Bosque.Brillar(new Vector3(x, alto - 5.5f, z), radio * 3.6f, "D8FFF0", .42f);
+            HojasDeViento(new Vector3(x, sube ? alto - 9 : 1.8f, z), radio, empuje, radio);
+        }
+
+        static ParticleSystem[] HojasDeViento(Vector3 donde, float radio, Vector3 empuje, float fondo)
+        {
+            bool sube = empuje.y > 0; var lista = new ParticleSystem[2];
+            GameObject g = Vacio(sube ? "Hojas que suben" : "Hojas que cruzan", donde);
             for (int capa = 0; capa < 2; capa++)
             {
                 var o = new GameObject(capa == 0 ? "Hojas" : "Aire"); o.transform.SetParent(g.transform, false);
@@ -295,7 +387,7 @@ namespace IntrepidBall.Editor
                 var e = s.emission; e.rateOverTime = (capa == 0 ? 18 : 16) * (sube ? 1 : 1.3f);
                 var f = s.shape; f.enabled = true;
                 if (sube) { f.shapeType = ParticleSystemShapeType.Circle; f.radius = radio * .92f; f.radiusThickness = .45f; f.rotation = new Vector3(-90, 0, 0); }
-                else { f.shapeType = ParticleSystemShapeType.Box; f.scale = new Vector3(.4f, 2.4f, radio * 2); f.position = new Vector3(-Mathf.Sign(empuje.x) * radio * 1.3f, 0, 0); }
+                else { f.shapeType = ParticleSystemShapeType.Box; f.scale = new Vector3(.4f, 4, fondo * 2); f.position = new Vector3(-Mathf.Sign(empuje.x) * radio * 1.3f, 0, 0); }
                 var w = s.velocityOverLifetime; w.enabled = true; w.space = ParticleSystemSimulationSpace.World;
                 w.x = new ParticleSystem.MinMaxCurve(sube ? 0 : vel * Mathf.Sign(empuje.x)); w.y = new ParticleSystem.MinMaxCurve(sube ? vel : 0); w.z = new ParticleSystem.MinMaxCurve(0);
                 if (sube) w.orbitalY = new ParticleSystem.MinMaxCurve(2.2f);
@@ -307,8 +399,9 @@ namespace IntrepidBall.Editor
                     r.renderMode = ParticleSystemRenderMode.Mesh; r.mesh = Bosque.Modelo(M.Caida); r.sharedMaterial = mHoja; r.alignment = ParticleSystemRenderSpace.World;
                 }
                 else { r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = .22f; r.lengthScale = 1; r.sharedMaterial = Lamina("Aire", "brillo", "BFF6E8", 1.1f); }
-                s.Play();
+                s.Play(); lista[capa] = s;
             }
+            return lista;
         }
 
         /// Tallos que cruzan el aire de lado a lado: se atraviesan, pero rompen la hoja.
@@ -383,12 +476,12 @@ namespace IntrepidBall.Editor
             for (float z = -12; z < 268; z += 4.4f)
                 foreach (int l in new[] { -1, 1 })
                 {
-                    float a = Hs(z, l), x = l * (7.9f + 1.5f * a), y = -1.2f + 2 * Hs(l, z + 2);
-                    if (l < 0 && (z > 28 && z < 43 || z > 97 && z < 109 || z > 203 && z < 262) || l > 0 && (z < 32 || z > 80 && z < 112)) continue; // ahí hay algo escondido o anda el ciervo
+                    float a = Hs(z, l), x = l * (7.9f + 1.5f * a), y = -1.2f + 2 * Hs(l, z + 2) + 9.4f * Ss(58, 92, z) * Ss(100, 96, z);
+                    if (l < 0 && (z > 28 && z < 43 || z > 70 && z < 82 || z > 203 && z < 262) || l > 0 && (z < 32 || z > 136 && z < 170) || z > 95 && z < 138) continue; // ahí hay algo escondido o anda el ciervo
                     Bosque.Poner(a < .5f ? M.Tronco : M.TroncoB, new Vector3(x, y - 3, z), new Vector3(0, a * 360, 0), Vector3.one * 1.15f, Color.white);
                     for (int i = 0; i < 3; i++) { float g = i * 2.09f + a * 6; Bosque.Frondosa(new Vector3(x + Mathf.Cos(g) * 1.2f, y + .35f * i, z + Mathf.Sin(g) * 1.2f), 1.3f + .3f * a, false); }
                 }
-            for (int i = 0; i < 260; i++) Bosque.Brillar(new Vector3((Hs(i, 1) - .5f) * 14, 4 * Hs(i, 2), Hs(i, 3) * 262), .1f + .1f * Hs(i, 4), "FFF2C0", .7f);
+            for (int i = 0; i < 260; i++) Bosque.Brillar(new Vector3((Hs(i, 1) - .5f) * 14, 4 * Hs(i, 2) + 9 * Ss(58, 92, Hs(i, 3) * 262) * Ss(136, 100, Hs(i, 3) * 262), Hs(i, 3) * 262), .1f + .1f * Hs(i, 4), "FFF2C0", .7f);
         }
     }
 }

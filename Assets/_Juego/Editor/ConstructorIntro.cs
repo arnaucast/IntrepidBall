@@ -32,7 +32,7 @@ namespace IntrepidBall.Editor
             Cartel(0, 0, 1, "Muévete con WASD o las flechas", 8, "Inclina para rodar", 7, 2.5f);
             foreach (var p in new[] { (-.8f, 10f), (-1.4f, 16f), (.4f, 21f), (1.6f, 27f), (.2f, 33f), (.4f, 40f), (-1.2f, 47f), (-.6f, 54f), (.6f, 60f), (0f, 67f) }) Luz(p.Item1, p.Item2);
             Material azul = mVeta; mVeta = mVetaOro; // aquí las raíces del Gran Árbol todavía tienen luz
-            Veta(0, -.6f, 5, -1, 9, -.4f, 13, .3f, 18); Veta(0, .9f, 21, 1.4f, 25, .7f, 30, .5f, 35); Veta(0, .2f, 44, -.6f, 48, -.9f, 53, -.4f, 58); Veta(0, .1f, 61, -.2f, 65, 0, 70);
+            Veta(0, -.6f, 5, -1, 9, -.4f, 13, .3f, 18); Veta(0, .9f, 21, 1.4f, 25, .7f, 30, .5f, 35); Veta(0, .2f, 44, -.6f, 48, -.9f, 53, -.4f, 58); Veta(0, .1f, 61, -.2f, 65, 0, 70); intro.vena = grupo.GetChild(grupo.childCount - 1).GetComponentInChildren<Renderer>();
             mVeta = azul;
             Bicho(-1.8f, 9, 1); Bicho(2.2f, 24, 1.2f); Bicho(-1.6f, 31, 1.2f); Bicho(1.4f, 51, 1.2f); Bicho(-3.4f, 74, 2);
             string[] colores = { "3F78C8", "E0823A", "D8C24A" }; int i = 0;
@@ -41,6 +41,7 @@ namespace IntrepidBall.Editor
             for (i = 0; i < 3; i++) Pajaro(new Vector3(20, 6, i * 5), false, 1.1f, Lin(colores[i]), 0);
             Bosque.Monolito(-3.6f, 37.4f, 1); Bosque.Monolito(4.1f, 37.2f, .9f); Bosque.Monolito(-6.3f, 76, 1.2f); Bosque.Monolito(6.4f, 75.5f, 1.2f);
 
+            Sitio(Lugar.Zarzal, new Vector3(0, 2, 82), new Vector3(20, 9, 40)); // los pájaros se callan antes de que pase nada
             GranArbol(intro);
 
             Bosque.Plantar();
@@ -106,10 +107,29 @@ namespace IntrepidBall.Editor
             Forma(PrimitiveType.Sphere, "Luz", intro.corazon.position, new Vector3(1.1f, 1.3f, .8f), mLuz).transform.SetParent(intro.corazon);
             Bosque.Objeto("Resplandor", intro.corazon, cuadro, mBrillo, Vector3.up * .8f).transform.localScale = Vector3.one * 12;
 
-            // La zarza que ataca: sigue las raíces desde el árbol hacia fuera
+            // La misma puerta que se ve en el mapa, cerrada al pie del árbol
+            Transform arboleda = grupo; Vector3 sitio = new Vector3(0, 0, ZArbol - 9); const float K = .56f;
+            Transform p0 = Vacio("Puerta al pie del árbol", Vector3.zero).transform; grupo = p0;
+            var falso = p0.gameObject.AddComponent<MundoMapa>(); PuertaMapa(falso); foreach (GameObject o in falso.gemas) o.SetActive(false);
+            intro.puerta = falso.puerta; var brasas = new List<Transform>(falso.lava); Object.DestroyImmediate(falso);
+            Transform raja = Bosque.Objeto("Rendija", p0, cuadro, mNaranjaBrillo, new Vector3(Plaza.x, .75f, Plaza.y)).transform; raja.localScale = new Vector3(1.5f, 1, 7); brasas.Add(raja);
+            Transform claro = Bosque.Objeto("Resplandor de la puerta", p0, cuadro, mNaranjaBrillo, new Vector3(Plaza.x, .9f, Plaza.y)).transform; claro.localScale = new Vector3(11, 1, 11); brasas.Add(claro);
+            intro.rendija = brasas.ToArray(); p0.localScale = Vector3.one * K; p0.position = sitio - new Vector3(Plaza.x, 0, Plaza.y) * K; grupo = arboleda;
+
+            // La zarza que ataca: sale de la puerta, sube por el tronco y sigue las raíces hacia fuera
             Mesh mata = Marana("MaranaIntro", 9, 1.15f, .95f, 3);
-            hilos.Sort((a, b) => (a - new Vector3(0, 0, ZArbol)).sqrMagnitude.CompareTo((b - new Vector3(0, 0, ZArbol)).sqrMagnitude));
+            hilos.Sort((a, b) => (a - sitio).sqrMagnitude.CompareTo((b - sitio).sqrMagnitude));
             var lista = new List<Transform>();
+            Transform Mata(Vector3 p, Quaternion giro, float tam) { Transform t = Vacio("Zarza que brota", p).transform; t.rotation = giro; Bosque.Objeto("Tallos", t, mata, mColor).transform.localScale = Vector3.one * tam; lista.Add(t); return t; }
+            Mata(sitio + Vector3.up * .2f, Quaternion.identity, 1.1f);
+            for (int i = 0; i < 9; i++) { float a = i * .698f + .2f; Mata(sitio + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 2, Quaternion.Euler(0, 90 - a * Mathf.Rad2Deg, 0), .9f + .3f * Hs(i, 8)); }
+            for (int i = 0; i < 12; i++)
+            {
+                float h = .6f + i * .72f, a = (270 + 44 * Mathf.Sin(i * 2.1f)) * Mathf.Deg2Rad; var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                Mata(new Vector3(0, h, ZArbol) + d * (Radio(a, h) + .1f), Quaternion.LookRotation(Vector3.up, d), 1 + .4f * Hs(i, 9));
+            }
+            intro.avisos = new Transform[5]; int na = 0;
+            foreach (var (x, z, k) in new[] { (-2.6f, 45.5f, .38f), (2.5f, 55, .5f), (-2.4f, 60.5f, .6f), (2.8f, 65, .75f), (-2.9f, 68.5f, .9f) }) { intro.avisos[na++] = Mata(new Vector3(x, 0, z), Quaternion.Euler(0, x * 60, 0), k); lista.RemoveAt(lista.Count - 1); }
             foreach (Vector3 p in hilos)
             {
                 if (Mathf.Abs(p.x) > 7.5f) continue;

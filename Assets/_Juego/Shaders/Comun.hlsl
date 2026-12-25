@@ -29,6 +29,8 @@ half3 Tono(half3 c)
 // Niebla baja, borde de pantalla y penumbra de cueva: dentro del material, sin efectos de pantalla.
 half3 Atmosfera(half3 c, float3 p, float2 pantalla)
 {
+    // En las copas, lo que queda por encima de ti recibe más sol: así se distingue de lo que está abajo.
+    c *= 1 + .4 * smoothstep(2, 6, p.y - _IBNieblaDatos.x) * (1 - _IBNieblaDatos.w);
     half n = 1 - exp(-max(0, _IBNieblaDatos.x - p.y) * _IBNieblaDatos.y);
     c = lerp(c, _IBNiebla.rgb, n);
     c = lerp(c, half3(.004, .018, .016), smoothstep(-2.4, -5.5, p.y) * _IBNieblaDatos.w); // los barrancos se pierden en la oscuridad

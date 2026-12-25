@@ -1,15 +1,14 @@
-using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace IntrepidBall
 {
-    /// Textos en pantalla. Es provisional: la interfaz definitiva vendrá con el menú.
+    /// Lo que se ve encima del juego: tiempo, luces, avisos y botones. El final del nivel lo lleva PantallaFinal.
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class Marcador : MonoBehaviour
     {
-        public Text tiempo, estado, aviso, final;
-        public GameObject panelFinal;
+        public Text tiempo, estado, aviso;
+        public PantallaFinal panelFinal;
         [Tooltip("Botones que solo salen en móvil")] public RectTransform centrar, reiniciar;
         public RectTransform sonido;
         [Tooltip("Botones del panel final y de la introducción")] public RectTransform seguir, repetir, verIntro, saltar, irMapa;
@@ -53,11 +52,16 @@ namespace IntrepidBall
             if (TocaSonido(pos)) return true;
             if (Toca(irMapa, pos)) { j.Ir(Progreso.EscenaMapa); return true; }
             if (j.mapa != null) return !Toca(centrar, pos) && j.mapa.Tocar(pos);
+            if (j.Terminado)
+            {
+                j.Prisa();
+                if (panelFinal.Animando) { panelFinal.Acabar(); return true; }
+            }
             if (TocaReiniciar(pos) || Toca(repetir, pos)) { j.Reiniciar(); return true; }
             if (Toca(seguir, pos)) { j.Seguir(); return true; }
             if (Toca(verIntro, pos)) { Introduccion.Ver(); return true; }
             if (Toca(saltar, pos)) { j.introduccion.Saltar(); return true; }
-            return false;
+            return j.Terminado; // al final solo mandan los botones
         }
 
         public bool TocaCentrar(Vector2 pos) => Toca(centrar, pos);
@@ -88,7 +92,7 @@ namespace IntrepidBall
             f.a = Mathf.MoveTowards(f.a, telonA, telonV * Mathf.Min(0.05f, Time.unscaledDeltaTime));
             telon.color = f;
             telon.enabled = f.a > 0f;
-            bool inclinando = Juego.Instancia.introduccion == null && Dispositivo.Movil && Dispositivo.Sensor == EstadoSensor.Funciona;
+            bool inclinando = Juego.Instancia.introduccion == null && !Juego.Instancia.Terminado && Dispositivo.Movil && Dispositivo.Sensor == EstadoSensor.Funciona;
             if (centrar.gameObject.activeSelf != inclinando) centrar.gameObject.SetActive(inclinando);
             Juego j = Juego.Instancia;
             int c = (int)(j.Tiempo * 100f);
@@ -109,28 +113,13 @@ namespace IntrepidBall
             avisoHasta = Time.time + segundos;
         }
 
-        public void MostrarFinal(int estrellas, float anterior, bool nuevoRecord)
+        public void MostrarFinal(int estrellas, int previas, float anterior, bool nuevoRecord)
         {
             Juego j = Juego.Instancia;
-            var s = new StringBuilder();
-            s.AppendLine("<b>NIVEL COMPLETADO</b>").AppendLine();
-            s.AppendLine($"Tiempo  {Formato(j.Tiempo)}" + (nuevoRecord ? "   ¡NUEVO RÉCORD!" : ""));
-            if (anterior > 0f) s.AppendLine($"Mejor anterior  {Formato(anterior)}");
-            s.AppendLine();
-            s.AppendLine(Linea((estrellas & 1) != 0, $"Tiempo: menos de {Formato(j.tiempoEstrella)}"));
-            s.AppendLine(Linea((estrellas & 2) != 0, $"Todas las luces: {j.Luces}/{j.LucesTotales}"));
-            s.AppendLine(Linea((estrellas & 4) != 0, $"Sin golpes ni caídas: {j.Fallos}"));
-            s.AppendLine(Linea((estrellas & 8) != 0, $"RUBÍ: todo a la vez en menos de {Formato(j.tiempoRubi)}"));
-            s.AppendLine();
-            s.AppendLine(Linea(Guardado.Tiene("gema." + j.idNivel), "Gema escondida"));
-            s.AppendLine(Linea(Guardado.Tiene("skin." + j.idNivel), "Skin secreta"));
-            final.text = s.ToString();
-            seguir.gameObject.SetActive(j.siguiente != "");
-            panelFinal.SetActive(true);
+            foreach (Component c in new Component[] { tiempo, estado, reiniciar, sonido, irMapa, centrar }) c.gameObject.SetActive(false);
+            aviso.enabled = false;
+            panelFinal.Mostrar(estrellas, previas, anterior, nuevoRecord, j.GemaNueva, j.SkinNueva);
         }
-
-        static string Linea(bool hecho, string texto) =>
-            hecho ? $"<color=#7CFFB2>[X] {texto}</color>" : $"<color=#8890A0>[  ] {texto}</color>";
 
         static string Formato(float t) => $"{(int)t / 60}:{t % 60f:00.00}";
     }

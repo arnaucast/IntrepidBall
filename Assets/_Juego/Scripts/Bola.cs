@@ -25,6 +25,7 @@ namespace IntrepidBall
         public float velocidadPlaneando = 8f;
         [Tooltip("Segundos apoyada en el suelo para que la hoja vuelva a brotar")] public float segundosBrote = 0.35f;
         [Tooltip("La hoja que se abre debajo de la bola. Sin ella no se puede planear")] public Transform hoja;
+        [Tooltip("La misma hoja plegada encima de la bola: si la ves, puedes planear")] public Transform plegada;
 
         [Header("Piezas")]
         public Transform visual;
@@ -77,7 +78,8 @@ namespace IntrepidBall
         public void Elevar(float velocidad) => elevar = Mathf.Max(elevar, velocidad);
 
         bool conoceHoja;
-        float brote, elevar, abierta;
+        float brote, elevar, abierta, lista;
+        bool tenia;
 
         Rigidbody cuerpo;
         float tiempoEnAire, esperaSalto, sinSuelo, sinControl, tam = 1f;
@@ -233,6 +235,14 @@ namespace IntrepidBall
         {
             abierta = Mathf.MoveTowards(abierta, Planeando ? 1f : 0f, Time.deltaTime * 7f);
             hoja.gameObject.SetActive(abierta > 0f);
+            // Plegada encima: brota poco a poco en la madera y al estar lista da un botecito.
+            if (TieneHoja && !tenia && !Planeando) { lista = 1.45f; Sonido.Tocar(Efecto.Luz, 0.4f, 1.5f); }
+            tenia = TieneHoja;
+            float quiere = TieneHoja ? 1f : conoceHoja ? 0.6f * Mathf.Clamp01(brote / segundosBrote) : 0f;
+            lista = Mathf.MoveTowards(lista, quiere, Time.deltaTime * (TieneHoja ? 2.2f : 9f));
+            plegada.localScale = Vector3.one * (lista * (1f - abierta) * tam);
+            plegada.localPosition = Vector3.up * (0.46f * tam);
+            plegada.rotation = Quaternion.Euler(Mathf.Clamp(v.z, -9f, 9f) * -1.6f, 24f + 5f * Mathf.Sin(Time.time * 2.3f), Mathf.Clamp(v.x, -9f, 9f) * 1.6f);
             if (abierta <= 0f) return;
             hoja.localScale = new Vector3(abierta, abierta, 0.4f + 0.6f * abierta) * (0.35f + 0.65f * tam);
             hoja.localPosition = Vector3.down * (0.42f * tam);

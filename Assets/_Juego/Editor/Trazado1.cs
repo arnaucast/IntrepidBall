@@ -12,8 +12,8 @@ namespace IntrepidBall.Editor
         public class Rio
         {
             public List<Vector2> eje; public float medio, agua, fondo;
-            /// Remanso redondo pegado a una orilla: x, z y radio (0 = no hay).
-            public Vector3 poza;
+            /// Remansos redondos pegados a una orilla: x, z y radio.
+            public Vector3[] pozas = new Vector3[0];
             Rect caja;
             public float Q(float x, float z, float ruido = .3f)
             {
@@ -25,7 +25,7 @@ namespace IntrepidBall.Editor
                 }
                 if (!caja.Contains(new Vector2(x, z))) return 9; // lejos del río no hace falta medir
                 float d = Lejos(eje, x, z) - medio;
-                if (poza.z > 0) d = Mathf.Min(d, (new Vector2(x, z) - (Vector2)poza).magnitude - poza.z);
+                foreach (Vector3 poza in pozas) d = Mathf.Min(d, (new Vector2(x, z) - (Vector2)poza).magnitude - poza.z);
                 return d + (Fb(x * .7f + 3, z * .7f) - .5f) * ruido;
             }
         }
@@ -94,7 +94,7 @@ namespace IntrepidBall.Editor
 
             Arroyo = new Rio { eje = Curva(34, 56, 12, 54.6f, 0, 53.7f, -8, 53.6f, -20, 49.5f, -34, 47), medio = 1.75f, agua = -.13f, fondo = -.45f };
             Cruce = new Rio { eje = Mover(Curva(-34, 141, -14, 138.4f, -7, 138.5f, 0, 138.5f, 7, 138.5f, 11, 139.2f), A), medio = 4.6f, agua = -.55f, fondo = -2.3f };
-            Curvas = new Rio { eje = Mover(Curva(9, 138.8f, 15, 142, 15.5f, 149, 10, 155, 1.5f, 158, -2.5f, 163.4f, -2.8f, 169, 0, 172.8f, 2.4f, 176, 3.1f, 181, .8f, 186.4f, -6, 189.5f, -16, 190, -34, 187), A), medio = 3.9f, agua = -.55f, fondo = -2.3f, poza = new Vector3(6.4f, 183.4f + A, 4.7f) };
+            Curvas = new Rio { eje = Mover(Curva(9, 138.8f, 15, 142, 15.5f, 149, 10, 155, 1.5f, 158, -2.5f, 163.4f, -2.8f, 169, 0, 172.8f, 2.4f, 176, 3.1f, 181, .8f, 186.4f, -6, 189.5f, -16, 190, -34, 187), A), medio = 3.9f, agua = -.55f, fondo = -2.3f, pozas = new[] { new Vector3(-4.3f, 173.6f + A, 5), new Vector3(6.6f, 183.4f + A, 5) } };
             Rios = new[] { Arroyo, Cruce, Curvas };
         }
 
@@ -168,7 +168,7 @@ namespace IntrepidBall.Editor
             return m + (Fb(x * .55f + 9, z * .55f) - .5f) * fijo + (Fb(x * 2, z * 2, 2) - .4f) * .25f;
         }
 
-        public static float Nivel(float z) => Mapa != 1 || z < 27 ? 0 : z < 32.4f ? .7f : z < 38 ? 1.4f : z >= 97 && z < 111 ? 3 : 0;
+        public static float Nivel(float z) => Mapa != 1 || z < 27 ? 0 : z < 32.4f ? .7f : z < 38 ? 1.4f : z >= 75.5f && z < 78.5f ? .9f : z >= 97 && z < 111 ? 3 : 0;
 
         static float Base(float x, float z, float d)
         {

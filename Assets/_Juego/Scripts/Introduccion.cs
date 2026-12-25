@@ -19,6 +19,12 @@ namespace IntrepidBall
         [Tooltip("Zarzas que se cierran alrededor de la bola")] public Transform cerco;
         [Tooltip("Luz dorada de las raíces, que se apaga")] public Renderer[] raices;
 
+        [Header("La puerta al pie del Árbol")]
+        [Tooltip("De aquí sale toda la zarza")] public Transform puerta;
+        [Tooltip("Brillo de la rendija: crece al abrirse")] public Transform[] rendija;
+        [Tooltip("Ramitas negras que asoman por el camino, antes de tiempo")] public Transform[] avisos;
+        [Tooltip("Raíz de luz que parpadea justo antes de llegar")] public Renderer vena;
+
         [Header("Las cinco raíces")]
         public MundoMapa mundo;
         [Tooltip("Donde está el Árbol, dentro del mundo")] public Vector3 pie = new Vector3(0f, 0f, 12f);
@@ -53,6 +59,8 @@ namespace IntrepidBall
         {
             foreach (Transform z in zarzas) z.localScale = Vector3.zero;
             foreach (Transform z in cerco) z.localScale = Vector3.zero;
+            foreach (Transform z in avisos) z.localScale = Vector3.zero;
+            foreach (Transform r in rendija) r.gameObject.SetActive(false);
             yield return Paseo();
             yield return Ataque();
         }
@@ -62,9 +70,17 @@ namespace IntrepidBall
         {
             Transform b = Juego.bola.transform;
             float z = ciervo.transform.position.z, lado = 1f;
+            int aviso = 0;
             while (b.position.z < llegada)
             {
                 Juego.Instancia.RecuperarEscudo();
+                // Algo va mal: ramitas negras que brotan a tu paso y una raíz cuya luz falla.
+                if (aviso < avisos.Length && b.position.z > avisos[aviso].position.z - 6f)
+                {
+                    Sonido.TocarEn(Efecto.Espino, avisos[aviso].position, 0.35f, 1.3f);
+                    StartCoroutine(Brotar(avisos[aviso++], 1f));
+                }
+                if (b.position.z > 58f) vena.enabled = Mathf.PerlinNoise(Time.time * 9f, 0.3f) > 0.42f;
                 float meta = Mathf.Min(llegada + 4f, b.position.z + 3.7f + Mathf.Clamp(Juego.bola.Velocidad.z * 0.25f, 0f, 1.6f));
                 float v = Juego.Empezado ? Mathf.Clamp((meta - z) * 2.6f, 0f, 10f) : 0f;
                 if (v < 0.4f) v = 0f;
@@ -93,7 +109,8 @@ namespace IntrepidBall
             float ancho = corazon.localScale.x;
 
             // Saluda al Gran Árbol.
-            Vector3 delante = new Vector3(1.6f, 0f, arbol.z - 7.5f);
+            Vector3 delante = puerta.position + new Vector3(0.9f, 0f, -3.4f);
+            delante.y = 0f;
             ciervo.Mira = null;
             for (float t = 0f; t < 1.9f; t += Time.deltaTime)
             {
@@ -104,18 +121,21 @@ namespace IntrepidBall
 
             if (mundo != null) yield return Raices();
 
-            // La luz falla y la zarza sale por las raíces.
+            // Aquí mismo: la puerta se agrieta y la zarza sale de ella, sube por el tronco y baja por las raíces.
             Sonido.Callar();
             Sonido.Tocar(Efecto.Derrumbe, 0.9f, 0.7f);
             j.camara.Temblar(0.5f);
             ciervo.Agacha = 0f;
+            foreach (Transform r in rendija) StartCoroutine(Agrietar(r, 0.7f));
+            ciervo.Mira = puerta.position;
+            yield return new WaitForSeconds(0.75f);
             StartCoroutine(Anochecer(ancho));
             for (int i = 0; i < zarzas.Length; i++)
             {
                 StartCoroutine(Brotar(zarzas[i], 1f));
                 if (i % 5 == 0) Sonido.TocarEn(Efecto.Espino, zarzas[i].position, 0.7f, Random.Range(0.7f, 1f));
                 ciervo.Mira = zarzas[i].position;
-                yield return new WaitForSeconds(2f / zarzas.Length);
+                yield return new WaitForSeconds(2.6f / zarzas.Length);
             }
 
             // Le atrapa una pata, y a ti te rodea.
@@ -196,18 +216,19 @@ namespace IntrepidBall
             Sonido.Callar();
             Sonido.Tocar(Efecto.Derrumbe, 0.9f, 0.6f);
             c.Temblar(1.2f);
-            for (float t = 0f; t < 0.6f; t += Time.deltaTime) { mundo.Brasa(1.9f * t / 0.6f); yield return null; }
+            for (float t = 0f; t < 0.8f; t += Time.deltaTime) { mundo.Brasa(2.2f * t / 0.8f); yield return null; }
             foreach (int i in new[] { 4, 3, 2, 1 })
             {
-                StartCoroutine(Apagar(i, 0.7f));
+                StartCoroutine(Invadir(i, 0.95f, 0.7f));
                 Sonido.Tocar(Efecto.Espino, 0.7f, 0.75f + 0.08f * i);
                 c.Temblar(0.5f);
                 yield return new WaitForSeconds(0.42f);
             }
+            StartCoroutine(Invadir(0, 1.3f, 1.3f));
+            yield return new WaitForSeconds(0.7f);
             c.lentitudToma = 0.5f;
             c.Toma = (o + mundo.tierras[0].centro + new Vector3(0f, 0f, 2f), 22f);
-            StartCoroutine(Apagar(0, 1.5f));
-            yield return new WaitForSeconds(0.75f);
+            yield return new WaitForSeconds(1.5f);
             mk.Telon(sombra);
             mk.Fundir(1f, 0.4f);
             yield return new WaitForSeconds(0.45f);
@@ -252,6 +273,52 @@ namespace IntrepidBall
                 yield return null;
             }
             mundo.Destello(i, 0f);
+        }
+
+        /// La zarza sale de la puerta y recorre la raíz como antes la luz. Al llegar, la tierra se apaga.
+        IEnumerator Invadir(int i, float segundos, float apaga)
+        {
+            GameObject mata = zarzas[0].GetChild(0).gameObject;
+            var g = new GameObject("Zarza que avanza").transform;
+            g.SetParent(mundo.transform);
+            var estela = g.gameObject.AddComponent<TrailRenderer>();
+            estela.time = 30f;
+            estela.startWidth = estela.endWidth = 1.5f;
+            estela.alignment = LineAlignment.View;
+            estela.sharedMaterial = mata.GetComponent<Renderer>().sharedMaterial;
+            estela.startColor = estela.endColor = new Color(0.1f, 0.03f, 0.08f);
+            estela.minVertexDistance = 0.3f;
+            Vector3 sale = mundo.puerta.position + Vector3.up * 0.6f;
+            g.position = sale;
+            estela.Clear();
+            int hechas = 0;
+            const int Matas = 11;
+            for (float k = 0f; k < 1f; k += Time.deltaTime / segundos)
+            {
+                g.position = k < 0.2f ? Vector3.Lerp(sale, mundo.EnRaiz(i, 0f) + Vector3.up * 0.6f, k / 0.2f) : mundo.EnRaiz(i, (k - 0.2f) / 0.8f) + Vector3.up * 0.45f;
+                while (hechas < k * Matas)
+                {
+                    Transform m = Instantiate(mata, mundo.transform).transform;
+                    m.position = g.position;
+                    m.rotation = Quaternion.Euler(0f, hechas * 77f, 0f);
+                    StartCoroutine(Brotar(m, 1.7f));
+                    hechas++;
+                }
+                yield return null;
+            }
+            yield return Apagar(i, apaga);
+        }
+
+        static IEnumerator Agrietar(Transform r, float segundos)
+        {
+            Vector3 tam = r.localScale;
+            r.gameObject.SetActive(true);
+            for (float t = 0f; t < 1f; t += Time.deltaTime / segundos)
+            {
+                r.localScale = new Vector3(tam.x * t * t, tam.y, tam.z * Mathf.Min(1f, 0.2f + t));
+                yield return null;
+            }
+            r.localScale = tam;
         }
 
         IEnumerator Apagar(int i, float segundos)

@@ -66,7 +66,9 @@ namespace IntrepidBall
             if (Juego.Instancia.Terminado)
             {
                 bola.Direccion = Vector2.zero;
-                if (saltar && Juego.Instancia.PuedeRepetir) Juego.Instancia.Seguir();
+                if (!saltar) return;
+                if (Juego.Instancia.PuedeRepetir) Juego.Instancia.Seguir();
+                else { Juego.Instancia.Prisa(); Juego.Instancia.marcador.panelFinal.Acabar(); }
                 return;
             }
             bola.Direccion = direccion;

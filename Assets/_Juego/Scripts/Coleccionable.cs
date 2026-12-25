@@ -32,11 +32,13 @@ namespace IntrepidBall
                     Invoke(nameof(Volver), 3f); // otra hoja brota en el mismo sitio
                     break;
                 case TipoColeccionable.Gema:
+                    j.GemaNueva |= !Guardado.Tiene("gema." + j.idNivel);
                     Guardado.Conseguir("gema." + j.idNivel);
                     j.marcador.Avisar("Gema del bosque", 4f);
                     Sonido.Tocar(Efecto.Secreto, 0.9f);
                     break;
                 case TipoColeccionable.SkinSecreta:
+                    j.SkinNueva |= !Guardado.Tiene("skin." + j.idNivel);
                     Guardado.Conseguir("skin." + j.idNivel);
                     j.marcador.Avisar("Has encontrado una skin secreta", 4f);
                     Sonido.Tocar(Efecto.Secreto, 0.9f);

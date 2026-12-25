@@ -25,7 +25,7 @@ Una bola vista desde arriba que se mueve inclinando el móvil. **Tu cuerpo es el
 - Un aro marca dónde caerá la bola: blanco, suelo; azul, enemigo que se puede pisar; rojo, vacío.
 
 ## Hilo conductor [Decidido]
-El **Gran Árbol** reparte la luz a cinco tierras por cinco raíces. Algo que viene de la lava, bajo sus raíces, las está apagando y enferma al guardián de cada tierra. La introducción lo enseña sin texto: la cámara sube, la luz recorre las cinco raíces y las tierras se apagan una a una hasta la del ciervo. Cada mundo cura una raíz; el menú es el propio Árbol. Así ningún mundo aparece de golpe: siempre se llega siguiendo una raíz.
+El **Gran Árbol** reparte la luz a cinco tierras por cinco raíces. Algo que viene de la lava, bajo sus raíces, las está apagando y enferma al guardián de cada tierra. La introducción lo enseña sin texto: la cámara sube, la luz recorre las cinco raíces la puerta de la plaza se agrieta, la zarza sale de ella, recorre las mismas raíces y las tierras se apagan una a una hasta la del ciervo. **Toda zarza nace siempre de esa puerta.** Cada mundo cura una raíz; el menú es el propio Árbol. Así ningún mundo aparece de golpe: siempre se llega siguiendo una raíz.
 
 - Cada mundo: **tres niveles y el cuarto es el jefe**. El jefe es el guardián enfermo: no se le mata, se le libera.
 - 15 gemas, una por nivel normal. La puerta de la lava se abre con 10.
@@ -42,15 +42,24 @@ El **Gran Árbol** reparte la luz a cinco tierras por cinco raíces. Algo que vi
 ## Mundo 1: el bosque [Decidido]
 | Parte | Idea | El ciervo |
 |---|---|---|
-| Introducción | Paseo con el ciervo hasta el Gran Árbol. La zarza ataca y él te lanza lejos para salvarte | Sano; queda atrapado |
+| Introducción | Paseo con el ciervo hasta el Gran Árbol. Hay avisos por el camino (ramitas negras, una raíz que parpadea, pájaros que callan); la zarza sale de la puerta, sube por el tronco y os atrapa, y él te lanza lejos para salvarte | Sano; queda atrapado |
 | Nivel 1 | La esfera de luz | Cojea, te reconoce y te abre un paso |
-| Nivel 2, las copas | La hoja: saltar y mantener para planear | Medio cubierto; te persigue y derriba árboles, pero duda |
+| Nivel 2, las copas | La hoja: saltar y mantener para planear | Medio cubierto; te persigue y la rama se rompe a su paso, detrás de ti, pero duda |
 | Nivel 3 (por hacer) | La savia | Solo un ojo limpio; te da caza |
 | Nivel 4 (por hacer) | El jefe | Lo liberas de las zarzas |
 
 La introducción sale solo la primera vez, no cuenta para ningún tiempo, no lleva texto, se puede saltar y se puede volver a ver desde el final de un nivel. Terminar el nivel 1 despierta solo una parte del bosque.
 
-**Los cuatro pasos de la hoja:** ramas debajo que te recogen; corrientes de aire; zarzas que rompen la hoja y obligan a alcanzar otra en el aire; el gran vuelo mientras el ciervo derriba árboles.
+**Los cinco tramos de la hoja (nivel 2):**
+1. *Aprender*: el juego enseña el gesto (saltar y mantener) sobre ramas que te recogen; una rama elástica te lanza.
+2. *La subida*: corrientes de aire de tocón en tocón, cada vez más alto. A un lado, la gema.
+3. *El tronco hueco*: bajada a oscuras entre zarzas que rompen la hoja; se coge otra en el aire.
+4. *La tormenta*: ráfagas de lado, y pájaros en los que rebotar.
+5. *El ciervo*: huida por una rama que se parte detrás y el gran vuelo final.
+
+**Alturas legibles:** lo que está más abajo se pierde en la niebla y lo de arriba recibe más sol; al planear, un aro y una línea señalan dónde vas a caer.
+
+**Final del nivel 1:** el tocón crece y te sube hasta las copas, donde empieza el nivel 2. Las copas están ahí desde antes: nada aparece de repente.
 
 ## Filosofía de diseño [Decidido]
 Las dos claves, que mandan sobre todo lo demás:
@@ -96,6 +105,7 @@ Ideas por repartir, tres por mundo. Todas se usan con lo que ya hay: inclinar y 
 - **Tres estrellas:** tiempo, todas las luces y sin perder el escudo ni caer.
 - **Estrella rubí:** las tres en la misma partida y con un tiempo más exigente.
 - **Una gema** y **una skin secreta** por nivel.
+- **Al terminar**, una tarjeta enseña las estrellas y el reto de cada una, el tiempo contando, si es récord y por cuánto, y si tienes o te falta la gema, la skin y el rubí. **[Decidido]**
 - **Fantasma** de tu mejor partida. Récords separados para móvil y PC, guardados en el dispositivo.
 
 ## Las gemas [Decidido]

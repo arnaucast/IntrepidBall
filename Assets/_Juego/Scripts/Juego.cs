@@ -23,6 +23,7 @@ namespace IntrepidBall
 
         [Tooltip("Escena que viene después. Vacío = todavía no hay")] public string siguiente = "";
         [Tooltip("Metros hasta donde despierta el bosque al terminar")] public float despiertaHasta = 7f;
+        [Tooltip("El árbol que crece contigo al terminar, si lo hay")] public Crecer crecer;
         [Tooltip("Lo que hace el ciervo al terminar, si aparece")] public CiervoGuion ciervoFinal;
         [Tooltip("Solo en la introducción")] public Introduccion introduccion;
         [Tooltip("Solo en el menú")] public Mapa mapa;
@@ -47,7 +48,10 @@ namespace IntrepidBall
         public int Fallos { get; private set; }
         public bool Escudo { get; private set; } = true;
         public Enemigo[] Enemigos { get; private set; }
-        public bool PuedeRepetir => Terminado && Time.time > finEn + 0.8f;
+        public bool PuedeRepetir => Terminado && Time.time > finEn + 0.8f && !marcador.panelFinal.Animando;
+        /// Conseguidas en esta partida por primera vez.
+        public bool GemaNueva { get; set; }
+        public bool SkinNueva { get; set; }
 
         Vector3 reaparicion;
         float invulnerableHasta, finEn, escudoVuelve;
@@ -91,7 +95,7 @@ namespace IntrepidBall
             bola.visual.gameObject.SetActive(!parpadeo);
         }
 
-        public void Golpe(Vector3 desde)
+        public void Golpe(Vector3 desde, float fuerza = 8f)
         {
             if (Terminado || Muriendo || EnEscena || Time.time < invulnerableHasta) return;
             // Volando, la hoja se lleva el golpe.
@@ -112,7 +116,7 @@ namespace IntrepidBall
             Vector3 fuera = bola.transform.position - desde;
             fuera.y = 0f;
             fuera = fuera.sqrMagnitude > 0.01f ? fuera.normalized : Vector3.back;
-            bola.Empujar(fuera * 8f + Vector3.up * 4f);
+            bola.Empujar(fuera * fuerza + Vector3.up * 4f);
         }
 
         public void AlAgua()
@@ -164,21 +168,34 @@ namespace IntrepidBall
             if (Luces >= LucesTotales) estrellas |= 2;
             if (Fallos == 0) estrellas |= 4;
             if (estrellas == 7 && Tiempo <= tiempoRubi) estrellas |= 8;
+            int previas = Guardado.Estrellas(idNivel);
             Guardado.SumarEstrellas(idNivel, estrellas);
 
             float anterior = Guardado.Record(idNivel);
             bool nuevo = anterior <= 0f || Tiempo < anterior;
             if (nuevo) Guardado.GuardarRecord(idNivel, Tiempo, GetComponent<Fantasma>().Exportar());
-            StartCoroutine(Despertar(estrellas, anterior, nuevo));
+            StartCoroutine(Despertar(estrellas, previas, anterior, nuevo));
         }
 
         /// Silencio, la luz se posa en el mosaico y el bosque se enciende de vuelta hasta el principio.
-        IEnumerator Despertar(int estrellas, float anterior, bool nuevo)
+        IEnumerator Despertar(int estrellas, int previas, float anterior, bool nuevo)
         {
             bola.Soltar(Vector3.zero);
             Sonido.Callar();
+            // Rueda sola hasta el centro del mosaico y ahí se queda.
+            Vector3 de = bola.transform.position, al = altarFinal.position + Vector3.down * 0.4f;
+            Vector3 eje = Vector3.Cross(Vector3.up, al - de);
+            float grados = new Vector2(al.x - de.x, al.z - de.z).magnitude / Bola.Radio * Mathf.Rad2Deg;
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.45f)
+            {
+                float k = 1f - (1f - t) * (1f - t);
+                bola.transform.position = Vector3.Lerp(de, al, k);
+                bola.visual.Rotate(eje.normalized, grados * 2f * (1f - t) * Time.deltaTime / 0.45f, Space.World);
+                yield return null;
+            }
+            bola.transform.position = al;
             esfera.Encender(false, altarFinal);
-            yield return new WaitForSeconds(1.1f);
+            yield return new WaitForSeconds(0.9f);
             Sonido.Tocar(Efecto.Meta, 0.9f);
             foreach (Trampa t in FindObjectsByType<Trampa>()) t.Retirar();
             Veta[] vetas = FindObjectsByType<Veta>();
@@ -189,9 +206,22 @@ namespace IntrepidBall
                 foreach (Veta v in vetas) if (v.transform.position.z > camara.Foco.z - 9f) v.Encender(1.9f);
                 yield return null;
             }
+            if (crecer != null)
+            {
+                marcador.Fundir(1f, 0.2f);
+                yield return new WaitForSeconds(0.25f);
+                camara.Regresar(bola.transform.position);
+                crecer.Preparar();
+                marcador.Fundir(0f, 0.25f);
+                yield return crecer.Subir(bola.transform, esfera.Activa ? esfera.luz : altarFinal);
+            }
+            Time.timeScale = 1f;
             finEn = Time.time;
-            marcador.MostrarFinal(estrellas, anterior, nuevo);
+            marcador.MostrarFinal(estrellas, previas, anterior, nuevo);
         }
+
+        /// Un toque durante el final lo pasa deprisa.
+        public void Prisa() { if (Terminado && finEn > 1e8f) Time.timeScale = 3f; }
 
         public void Reiniciar() => Ir(SceneManager.GetActiveScene().name);
         public void Seguir() => Ir(siguiente != "" ? siguiente : SceneManager.GetActiveScene().name);

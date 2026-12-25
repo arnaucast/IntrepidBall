@@ -24,8 +24,8 @@ namespace IntrepidBall.Editor
         public const string Escena = Carpeta + "/Escenas/Nivel01_Bosque.unity";
 
         static Transform grupo;
-        static Transform tapaTunel, tapaGema;
-        static Mesh cuadro, mRana, mMariquita, mErizo, mErizoBola, mGota;
+        static Transform tapaTunel, tapaGema, tapaHojas;
+        static Mesh cuadro, mRana, mRanaDormida, mMariquita, mErizo, mErizoBola, mGota;
         static Material mColor, mBola, mLuz, mBlanco, mAzul, mVerdeSeta, mRojo, mGema, mSkin, mEscudo, mFantasma, mSombra, mBrillo, mVerdeBrillo, mAzulBrillo, mPiedraOscura, mNaranja, mNaranjaBrillo, mVeta, mVetaOro, mHoja, mRama;
 
         [MenuItem("IntrepidBall/Reconstruir nivel 1")]
@@ -48,7 +48,7 @@ namespace IntrepidBall.Editor
             Scene escena = Empezar(1);
             Juego juego = CrearJuego("bosque1c", 150, 115, new Vector3(-3.9f, .6f, -.6f)); // recorrido nuevo: los récords del anterior no se pueden comparar
             juego.despiertaHasta = 150; // solo despierta una parte del bosque
-            juego.segundosVuelta = 4.2f;
+            juego.segundosVuelta = 3.4f;
 
             Suelos();
             Circuito();
@@ -87,6 +87,7 @@ namespace IntrepidBall.Editor
             CrearModelos();
             tapaTunel = new GameObject("Hojas que tapan el túnel").transform;
             tapaGema = new GameObject("Hojas que tapan la ruta de la gema").transform;
+            tapaHojas = new GameObject("Hojas que se atraviesan").transform;
             return escena;
         }
 
@@ -112,7 +113,7 @@ namespace IntrepidBall.Editor
         {
             juego.ambiente = CrearAmbiente(juego.bola);
             juego.camara = Object.FindAnyObjectByType<CamaraCenital>();
-            Bosque.Levantar(new GameObject("Bosque").transform, tapaTunel, tapaGema);
+            Bosque.Levantar(new GameObject("Bosque").transform, tapaTunel, tapaGema, tapaHojas);
             CrearSonido(juego.bola);
             EditorSceneManager.SaveScene(escena, ruta);
             Trazado1.Elegir(1);
@@ -134,7 +135,7 @@ namespace IntrepidBall.Editor
         {
             Grupo("Suelo que se pisa");
             Piso(-7.5f, 7.5f, -10, 27, 0); Piso(-7.5f, 7.5f, 27, 32.4f, .7f); Piso(-7.5f, 7.5f, 32.4f, 38, 1.4f);
-            Piso(-7.5f, 7.5f, 38, 51, 0); Piso(-7.5f, 7.5f, 57, 97, 0); Piso(-7.5f, 7.5f, 97, 111, 3); Piso(-7.5f, 7.5f, 111, 134 + A, 0);
+            Piso(-7.5f, 7.5f, 38, 51, 0); Piso(-7.5f, 7.5f, 57, 75.5f, 0); Piso(-7.5f, 7.5f, 75.5f, 78.5f, .9f); Piso(-7.5f, 7.5f, 78.5f, 97, 0); Piso(-7.5f, 7.5f, 97, 111, 3); Piso(-7.5f, 7.5f, 111, 134 + A, 0);
             Piso(-7.5f, 7.5f, 143 + A, 154 + A, 0); Piso(-7.5f, 7.5f, 190.7f + A, 212 + B, 0);
             Piso(-18, -7.5f, 57, 80, 0); Piso(-18, -12, 45, 57, 0); Piso(7.5f, 10.5f, 101, 108, 3);
 
@@ -261,17 +262,24 @@ namespace IntrepidBall.Editor
         {
             Grupo("4 Claro de las ranas");
             Control(0, 0, 71.6f);
-            var zona = new Rect(-3.6f, 75, 7.2f, 7.5f);
-            Perseguidor(TipoEnemigo.Salton, -2, 78, zona, 1.7f); Perseguidor(TipoEnemigo.Salton, 2.2f, 80.5f, zona, 1.7f);
-            Luz(-3.4f, 80); Luz(3.6f, 77);
-            Luz(1.2f, 83.4f, 2.7f); // solo se alcanza rebotando en una rana
-            Bosque.Monolito(-5.3f, 82.4f, 1.1f); Bosque.Monolito(5.4f, 82, 1.2f); Bosque.Monolito(5.6f, 74, 1);
+            // 1. Una rana dormida al pie de un escalón: al bajar caes encima casi sin querer y sales volando entre chispas.
+            Escalon(75.5f, 0, .9f, -5.2f, 5.4f); Canto(78.5f, .9f, -5.2f, 5.4f);
+            Veta(.9f, 0, 75.9f, .2f, 77, 0, 78.3f);
+            Luz(-3.4f, 77, .9f);
+            Perseguidor(TipoEnemigo.Salton, 0, 80.1f, new Rect(-3.6f, 79, 7.2f, 5), 1.7f, true);
+            Luz(0, 82.4f, 2.1f); Luz(0, 84.4f, 2.6f);
+            // 2. La misma, despierta. 3. Otra dormida que sirve de escalón para subir a la piedra.
+            Perseguidor(TipoEnemigo.Salton, 1.6f, 88, new Rect(-1.2f, 85.2f, 5, 4.6f), 1.7f);
+            Perseguidor(TipoEnemigo.Salton, -2.5f, 87.4f, new Rect(-4, 86, 3, 3), 1.7f, true);
+            Losa("Piedra alta", -2.6f, 2.3f, 90.6f, 1.25f, 2.6f, Lin("B4AB8C")); Bosque.Tapar(-2.6f, 90.4f, 2.2f, .6f);
+            Luz(-2.6f, 90.6f, 2.3f);
+            Bosque.Monolito(-5.3f, 82.4f, 1.1f); Bosque.Monolito(5.4f, 82, 1.2f); Bosque.Monolito(5.6f, 73.4f, 1);
         }
 
         static void SetaYTerraza()
         {
             Grupo("5 Seta saltadora y terraza");
-            Control(.3f, 0, 88);
+            Control(.3f, 0, 85.6f);
             Veta(0, .1f, 84.6f, .5f, 87, .2f, 89.6f, .6f, 92);
             Saltador(.6f, 0, 93.4f, 5.4f);
             Escalon(97, 0, 3, -5, 5.4f);
@@ -370,11 +378,11 @@ namespace IntrepidBall.Editor
             Zona(TipoZona.Agua, new Vector3(1.5f, -2.2f, 172.4f + A), new Vector3(21, 1.6f, 37));
             Zona noche = Zona(TipoZona.Cueva, new Vector3(0, 2, 174.5f + A), new Vector3(16, 8, 26));
             noche.oscuridad = .93f; noche.alcance = 8.5f;
-            // Ramas que barren la cubierta. Empujan, no pinchan: quieto no te quedas.
-            Rama(8, -1, .25f); Rama(14, 1, -.25f);
-            TroncoBajo(21);
-            ArbolDelRemolino(28.5f);
-            foreach (var (d, lado) in new[] { (8f, 1.5f), (14f, -1.5f), (24.5f, 0f), (31f, -1.2f) }) { Vector3 l = EnRio(d, lado); Luz(l.x, l.z); }
+            // Primero una rama que aparta y un tronco quieto que se salta. Después, lo mismo pero girando: uno lento y otro rápido.
+            Rama(6.5f, -1, .25f);
+            TroncoBajo(11.5f);
+            PaloQueGira(19.5f, -1, 7, 0); PaloQueGira(28.5f, 1, 5, .4f);
+            foreach (var (d, lado) in new[] { (6.5f, 1.5f), (15f, -1.4f), (24.2f, 0f), (33f, -1f) }) { Vector3 l = EnRio(d, lado); Luz(l.x, l.z); }
             var g = Vacio("Algo enorme", Vector3.zero);
             var cuerpo = g.AddComponent<Leviatan>();
             for (int i = 0; i < 3; i++) Bosque.Objeto("Lomo", g.transform, cuadro, mSombra, new Vector3(0, i * .004f, 1.6f - i * 1.7f)).transform.localScale = new Vector3(4.4f - i * .8f, 1, 6.5f);
@@ -413,11 +421,36 @@ namespace IntrepidBall.Editor
             Vector2 i = Trazado1.Isla;
             for (int k = -2; k <= 2; k++) Bosque.Frondosa(new Vector3(i.x + (k % 2) * .2f, .5f, i.y + k * 1.15f), 1.05f - .12f * Mathf.Abs(k), false);
 
-            Reactivo flor = Despierta(TipoReactivo.Flor, "Flor dormida", new Vector3(3.2f, 0, P(29.4f)), .9f);
+            // El corazón: un capullo enorme atado por raíces a las cuatro zarzas del final. Tu luz lo abre y las va cerrando.
+            Vector3 fp = new Vector3(3.1f, 0, P(29.4f));
+            Reactivo flor = Despierta(TipoReactivo.Flor, "El corazón del zarzal", fp, 1.3f);
             flor.espinos = duermen.ToArray();
-            flor.dormido = Flor("Cerrada", flor.transform, 68, .5f); flor.despierto = Flor("Abierta", flor.transform, 12, 1.15f);
-            Bosque.Objeto("Resplandor", flor.dormido.transform, cuadro, mBrillo, Vector3.up * .5f).transform.localScale = Vector3.one * 2;
-            Bosque.Objeto("Resplandor", flor.despierto.transform, cuadro, mBrillo, Vector3.up * .5f).transform.localScale = Vector3.one * 5;
+            flor.dormido = Flor("Cerrada", flor.transform, 74, 1.35f); flor.despierto = Flor("Abierta", flor.transform, 14, 1.9f);
+            Bosque.Objeto("Resplandor", flor.dormido.transform, cuadro, mBrillo, Vector3.up * .5f).transform.localScale = Vector3.one * 4.2f;
+            Bosque.Objeto("Resplandor", flor.despierto.transform, cuadro, mBrillo, Vector3.up * .5f).transform.localScale = Vector3.one * 7.5f;
+            Bosque.Tapar(fp.x, fp.z, 2, .5f);
+            flor.hilos = new Transform[duermen.Count]; Vector3 desde = fp;
+            for (int k = 0; k < duermen.Count; k++) { Vector3 hasta = duermen[k].transform.position; hasta.y = 0; flor.hilos[k] = RaizDeLuz(flor.transform, desde, hasta, k); desde = hasta; }
+        }
+
+        /// Raíz oscura entre dos puntos, y encima la luz que la recorre (nace en "a": estirarla es hacerla correr).
+        static Transform RaizDeLuz(Transform padre, Vector3 a, Vector3 b, int n)
+        {
+            Vector3 d = b - a; float largo = d.magnitude; const int N = 18; var ps = new Vector3[N + 1];
+            for (int i = 0; i <= N; i++) { float t = i / (float)N; ps[i] = new Vector3(Mathf.Sin(t * 9 + n * 2) * .28f * Mathf.Sin(t * Mathf.PI), .05f, largo * t); }
+            var m = new Malla(); m.Tubo(ps, .17f, .13f, 7, Lin("5E3350"), false, .3f);
+            for (int i = 1; i < N; i++) Bosque.Pua(m, ps[i] + Vector3.up * .08f, new Vector3(i % 2 * 2 - 1, .8f, .2f).normalized, .2f, .05f, Lin("D9C4A0"));
+            GameObject raiz = Bosque.Objeto("Raíz del corazón", grupo, m.Guardar("RaizCorazon" + n), mColor, a); raiz.transform.rotation = Quaternion.LookRotation(d);
+            m = new Malla();
+            for (int capa = 0; capa < 2; capa++)
+                for (int i = 0; i <= N; i++)
+                {
+                    Color c = Por(Color.white, capa == 0 ? 1 : .4f); c.a = 1; float w = capa == 0 ? .2f : .8f; Vector3 p = ps[i] + Vector3.up * .22f;
+                    m.V(p + Vector3.left * w, Vector3.up, c, new Vector2(.001f, .5f)); m.V(p + Vector3.right * w, Vector3.up, c, new Vector2(1, .5f));
+                    if (i > 0) { int v = m.v.Count - 4; m.Tri(v, v + 1, v + 3, Vector3.up); m.Tri(v, v + 3, v + 2, Vector3.up); }
+                }
+            Transform h = Bosque.Objeto("Luz de la raíz", padre, m.Guardar("HiloCorazon" + n), mVetaOro).transform; h.position = a; h.rotation = Quaternion.LookRotation(d);
+            return h;
         }
 
         static Transform Meta()
@@ -427,7 +460,27 @@ namespace IntrepidBall.Editor
             Control(.2f, 0, 196.4f + B);
             Sitio(Lugar.Santuario, new Vector3(0, 2, 202.5f + B), new Vector3(15, 9, 18));
             Veta(0, .1f, 194 + B, -.2f, 196 + B, 0, 197.8f + B);
-            Mosaico(0, z, 0);
+            // El mosaico es un tocón dormido: al terminar crece contigo encima y atraviesa las copas. Ahí mismo empieza el nivel 2.
+            Transform meta = grupo; grupo = Vacio("Tocón que crece", new Vector3(0, .02f, z)).transform; Transform tronco = grupo;
+            GameObject tocon = Tocon(0, 0, 0, 3.3f, false); Object.DestroyImmediate(tocon.GetComponent<MeshCollider>()); Object.DestroyImmediate(tocon.GetComponent<Superficie>()); tocon.transform.localScale = new Vector3(1, 2.9f, 1);
+            GameObject dibujo = Mosaico(0, 0, .02f); dibujo.transform.SetParent(tronco, false); tocon.transform.SetParent(tronco, false); grupo = meta;
+            // Los árboles del claro: copas a varias alturas, siempre fuera del hueco por el que subís tú y la cámara.
+            for (int f = 0; f < 5; f++)
+                for (int i = 0; i < 10; i++)
+                {
+                    float a = (i + f * .5f) * .628f, r = 5.6f + 1.6f * Hs(i, f + 20), px = Mathf.Cos(a) * r, pz = Mathf.Sin(a) * r * 1.15f;
+                    if (pz < -3 && Mathf.Abs(px) < 3.4f) continue;
+                    Bosque.Frondosa(new Vector3(px, 3.5f + f * 3.2f + 1.6f * Hs(f, i), pz), 1.4f + .4f * Hs(i, f + 3), false, "hojas");
+                }
+            for (float pz = -20; pz <= 24; pz += 2.5f)
+                for (float px = -11.2f; px <= 11.3f; px += 2.5f)
+                {
+                    float qx = px + 1.3f * (Hs(px, pz) - .5f), qz = pz + 1.3f * (Hs(pz, px) - .5f);
+                    if (qx * qx + qz * qz < 28 || qz < 0 && qz > -10 && Mathf.Abs(qx) < 3.6f) continue;
+                    Bosque.Frondosa(new Vector3(qx, 18.6f + 1.8f * Hs(qx, qz), qz), 1.9f + .4f * Hs(qz, qx), false, "hojas");
+                }
+            tapaHojas.position = new Vector3(0, 0, z);
+            var crece = tronco.gameObject.AddComponent<Crecer>(); crece.tronco = tronco; crece.hojas = tapaHojas; Object.FindAnyObjectByType<Juego>().crecer = crece;
             Zona(TipoZona.Meta, new Vector3(0, 1, z), new Vector3(2.4f, 3, 2.4f));
             for (int i = 0; i < 5; i++) { float a = (i * 45) * Mathf.Deg2Rad; Bosque.Monolito(Mathf.Cos(a) * 6, z + Mathf.Sin(a) * 6, 1.25f); }
             // Donde se posa la luz: enciende el mosaico entero
@@ -605,13 +658,15 @@ namespace IntrepidBall.Editor
             return e;
         }
 
-        static void Perseguidor(TipoEnemigo tipo, float x, float z, Rect zona, float velocidad)
+        static void Perseguidor(TipoEnemigo tipo, float x, float z, Rect zona, float velocidad, bool dormida = false)
         {
             Enemigo e = CrearEnemigo(tipo, new Vector3(x, .6f, z), .58f, tipo == TipoEnemigo.Salton ? mRana : mErizo);
             e.zonaMin = zona.min;
             e.zonaMax = zona.max;
             e.velocidad = velocidad;
             e.distanciaAviso = 6;
+            if (tipo == TipoEnemigo.Salton) { e.vuelve = 5; e.dormida = dormida; }
+            if (dormida) { e.GetComponent<SphereCollider>().radius = .95f; e.visual.GetComponent<MeshFilter>().sharedMesh = mRanaDormida; e.alturaRebote = 4.2f; }
             if (tipo == TipoEnemigo.Espino)
             {
                 e.distanciaAviso = 8.5f;
@@ -801,43 +856,25 @@ namespace IntrepidBall.Editor
             foreach (float x in new[] { -2.2f, 0, 2.2f }) { Vector3 b = EnRio(s, x) + Vector3.up * .8f; SetaDeLuz(b.x, b.y, b.z, .12f, true); }
         }
 
-        /// Un árbol entero atrapado en un remolino: se ve por qué gira, y barre la balsa con el tronco.
-        static void ArbolDelRemolino(float s)
+        /// Tronco con espinas clavado en un tocón de la orilla: da vueltas y barre toda la balsa. Se salta cuando pasa.
+        static void PaloQueGira(float s, int lado, float pulsos, float desfase)
         {
-            Vector3 centro = EnRio(s, 3.7f) + Vector3.up * .95f; Color corteza = Lin("6B4A30");
-            GameObject g = Vacio("Árbol del remolino", centro);
-            var m = new Malla(); var ps = new Vector3[9];
-            for (int i = 0; i < 9; i++) ps[i] = new Vector3(-.5f + i * .53f, .05f * Mathf.Sin(i * .9f), .1f * Mathf.Sin(i * .7f));
-            m.Tubo(ps, .47f, .3f, 11, corteza, false, .2f);
-            m.Pintar((p, n, c) => Por(Color.Lerp(c, Lin("8A9A48"), Ss(.55f, .95f, n.y + (Fb(p.x * 1.4f + 9, p.z * 3 + 9) - .5f) * 1.2f)), .6f + .75f * Fb(p.x * .8f + 5, Mathf.Atan2(p.z, p.y) * 3 + 9)));
-            // La punta está partida: madera clara que se ve venir.
-            for (int a = 0; a < 3; a++) { float r = .3f - a * .09f, x = 3.75f + a * .012f; var b = new Vector3[10]; for (int i = 0; i < 10; i++) { float t = i * .6283f; b[i] = new Vector3(x, .02f + Mathf.Cos(t) * r, -.05f + Mathf.Sin(t) * r); } m.Cara(Lin(a % 2 == 0 ? "F0CC92" : "C8955A"), Vector3.right, b); }
-            for (int i = 0; i < 5; i++) { float t = i * 1.2566f; var o = new Vector3(3.55f, .02f + Mathf.Cos(t) * .2f, -.05f + Mathf.Sin(t) * .2f); m.Tubo(new[] { o, o + new Vector3(.35f + .25f * Hs(i, 3), Mathf.Cos(t) * .06f, Mathf.Sin(t) * .08f) }, .09f, .015f, 4, Lin("E8BE80")); }
-            // Las raíces arrancadas, abiertas como una mano sobre el agua.
-            for (int i = 0; i < 9; i++)
-            {
-                float t = 1.1f + i * .51f, l = 1.05f + .55f * Hs(i, 2); var d = new Vector3(Mathf.Cos(t), 0, Mathf.Sin(t)); var q = new Vector3(-d.z, 0, d.x) * (Hs(i, 5) - .5f) * .9f;
-                int k = m.v.Count; m.Tubo(new[] { Vector3.zero, d * l * .45f + Vector3.up * .12f, d * l * .8f + q * .4f + Vector3.down * .12f, d * l + q + Vector3.down * .5f }, .24f, .05f, 6, Lin("54382A"), false, .3f);
-                m.Pintar((p, n, c) => Por(c, .8f + .5f * Fb(p.x * 5 + 9, p.z * 5 + 9)), k);
-            }
-            m.Esfera(Vector3.zero, new Vector3(.62f, .5f, .62f), Lin("5E4030"), 11, 7, d => .85f + .35f * Fb(d.x * 3 + 5, d.z * 3 + 5));
-            Bosque.Objeto("Tronco", g.transform, m.Guardar("ArbolRemolino"), mColor);
-            foreach (float x in new[] { 1.1f, 1.7f, 2.9f }) Bosque.Objeto("Seta de luz", g.transform, Bosque.Modelo(M.Seta), mAzul, new Vector3(x, .5f, .05f)).transform.localScale = Vector3.one * .15f;
-            Bosque.Objeto("Brillo de la punta", g.transform, cuadro, mAzulBrillo, new Vector3(3.4f, .4f, 0)).transform.localScale = Vector3.one * 1.9f;
-            // Espuma en espiral, pegada al agua y girando con él.
-            m = new Malla(); var clara = Por(Color.white, .5f); clara.a = 1;
-            for (int b = 0; b < 4; b++)
-                for (int i = 0; i <= 22; i++)
-                {
-                    float k = i / 22f, r = Mathf.Lerp(.5f, 3.6f, k), t = b * 1.5708f + (1 - k) * 3.4f, w = Mathf.Lerp(.1f, .34f, k); var d = new Vector3(Mathf.Cos(t), 0, Mathf.Sin(t));
-                    Color c = Por(clara, (1 - k) * .9f + .15f); c.a = 1;
-                    m.V(d * (r - w), Vector3.up, c, new Vector2(.001f, .5f)); m.V(d * (r + w), Vector3.up, c, new Vector2(1, .5f));
-                    if (i > 0) { int v = m.v.Count - 4; m.Tri(v, v + 1, v + 3, Vector3.up); m.Tri(v, v + 3, v + 2, Vector3.up); }
-                }
-            Bosque.Objeto("Remolino", g.transform, m.Guardar("Remolino"), Lamina("Espuma", "brillo", "BFF2F0", .55f), Vector3.down * 1.05f);
-            Dura(g, 4.2f, .4f, 1.75f);
-            var rb = g.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.Interpolate;
-            var tr = g.AddComponent<Trampa>(); tr.tipo = TipoTrampa.Giro; tr.empuja = true; tr.pulsos = 6; tr.visual = g.transform;
+            Vector3 centro = EnRio(s, lado * 3.5f); centro.y = .42f; const float Largo = 5.7f;
+            var m = new Malla(); Color corteza = Lin("6B4A30");
+            m.Tubo(new[] { new Vector3(0, -2.4f, 0), new Vector3(0, -.6f, 0), new Vector3(0, .3f, 0) }, 1.05f, .72f, 12, corteza, false, .3f);
+            for (int a = 0; a < 3; a++) m.Prisma(Contorno(.7f - a * .2f, .7f - a * .2f, 12, 3, .06f), -.2f, .32f + a * .012f, .03f, Lin(a % 2 == 0 ? "D8AC70" : "A87C48"), corteza);
+            Bosque.Objeto("Tocón del río", grupo, m.Guardar("ToconRio"), mColor, centro);
+            GameObject g = Vacio("Tronco con espinas que gira", centro);
+            m = new Malla(); var ps = new Vector3[9];
+            for (int i = 0; i < 9; i++) ps[i] = new Vector3(-.9f + i * (Largo + .9f) / 8, .05f * Mathf.Sin(i * 1.3f), .07f * Mathf.Sin(i * .9f));
+            m.Tubo(ps, .34f, .25f, 10, Lin("7A5236"), true, .2f);
+            for (int i = 0; i < 44; i++) { float x = .9f + i * (Largo - 1) / 43, t = i * 2.4f; var d = new Vector3(0, Mathf.Cos(t), Mathf.Sin(t)); Bosque.Pua(m, new Vector3(x, 0, 0) + d * .26f, d, .4f, .085f, Lin("F4E6BC")); }
+            m.Tubo(new[] { new Vector3(.5f, .3f, .1f), new Vector3(1.4f, .33f, -.2f), new Vector3(2.4f, .3f, .22f), new Vector3(3.6f, .32f, -.15f), new Vector3(Largo, .22f, 0) }, .08f, .04f, 5, Lin("8E4468"), false, .1f);
+            Transform v = Bosque.Objeto("Tronco", g.transform, m.Guardar("PaloQueGira"), mColor).transform;
+            // Brilla de punta a punta: en la oscuridad se ve venir.
+            foreach (float x in new[] { 1.6f, 3, 4.4f, 5.7f }) { Bosque.Objeto("Seta de luz", v, Bosque.Modelo(M.Seta), mNaranja, new Vector3(x, .36f, 0)).transform.localScale = Vector3.one * .13f; Bosque.Objeto("Brillo", v, cuadro, mNaranjaBrillo, new Vector3(x, .4f, 0)).transform.localScale = Vector3.one * (x > 5 ? 2.2f : 1.5f); }
+            GameObject sombra = Bosque.Objeto("Sombra", g.transform, cuadro, mSombra, new Vector3(Largo / 2, -.42f, 0)); sombra.transform.localScale = new Vector3(Largo + 1, 1, 1.5f);
+            var tr = g.AddComponent<Trampa>(); tr.tipo = TipoTrampa.Giro; tr.unBrazo = true; tr.fuerza = 3; tr.pulsos = pulsos; tr.desfase = desfase; tr.medio = Largo; tr.radio = .32f; tr.visual = v;
         }
 
         // ---------- Lo que responde a la luz ----------
@@ -1049,6 +1086,8 @@ namespace IntrepidBall.Editor
             t.desvioMaximo = 0; // sigue su curso: quien esquiva eres tú
             t.visual = Bosque.Objeto("Visual", g.transform, m.Guardar("Balsa"), mColor).transform;
             Mancha(t.visual, 7, 7, -.13f); // la sombra en el agua la despega del río
+            const float X = Trazado1.A; t.llegada = new[] { new Vector3(15.5f, -.4f, 149 + X), new Vector3(11.5f, -.4f, 153.6f + X), new Vector3(5, -.4f, 156.4f + X), new Vector3(a.x, -.4f, a.y) };
+            t.salida = new[] { new Vector3(.3f, -.4f, 188.6f + X), new Vector3(-6, -.4f, 189.5f + X), new Vector3(-18, -.4f, 190 + X) };
             t.camino = Trazado1.Balsa.ConvertAll(p => new Vector3(p.x, -.4f, p.y)).ToArray();
             return t;
         }
@@ -1078,14 +1117,26 @@ namespace IntrepidBall.Editor
             m.Prisma(b, -.2f, alto, .025f, c, Por(c, .5f));
         }
 
-        static void Mosaico(float x, float z, float y)
+        /// Anillos de hojas en torno a un punto, de "bajo" a "alto" metros por encima.
+        static void HojasAlrededor(Vector3 centro, float bajo, float alto, float dentro = 3.4f)
+        {
+            for (int f = 0; f < 3; f++)
+                for (int i = 0; i < 9; i++)
+                {
+                    float a = (i + f * .5f) * .698f, r = dentro + f * .9f + .5f * Hs(i, f);
+                    Bosque.Frondosa(new Vector3(Mathf.Cos(a) * r, Mathf.Lerp(bajo, alto, f / 2f) + .6f * Hs(f, i), Mathf.Sin(a) * r), 1.35f + .4f * Hs(i, f + 3), false, "hojas");
+                }
+            tapaHojas.position = centro;
+        }
+
+        static GameObject Mosaico(float x, float z, float y)
         {
             var m = new Malla();
             for (int i = 0; i < 7; i++) if (i != 1) Sector(m, .56f, 1.44f, i, 7, .04f, Por(Mez(Lin("CFC19A"), .35f * Hs(i, 1)), .9f + .15f * Hs(i, 2)));
             for (int i = 0; i < 13; i++) if (i % 6 != 4) Sector(m, 1.5f, 2.5f, i, 13, .05f, Por(Mez(Lin(i % 3 == 0 ? "4F9AA0" : "D8CBA4"), .3f * Hs(i, 4)), .9f + .15f * Hs(i, 3)));
             m.Prisma(Contorno(.48f, .48f, 16, 1, 0), -.2f, .06f, .04f, Lin("E9B84A"), Lin("A07820"));
-            Bosque.Objeto("Mosaico antiguo", grupo, m.Guardar("Mosaico"), mColor, new Vector3(x, y, z));
-            Bosque.Brillar(new Vector3(x, y + .3f, z), 3.4f, "FFD060", .28f);
+            Bosque.Brillar(grupo.position + new Vector3(x, y + .3f, z), 3.4f, "FFD060", .28f);
+            return Bosque.Objeto("Mosaico antiguo", grupo, m.Guardar("Mosaico"), mColor, new Vector3(x, y, z));
         }
 
         // ---------- Animales ----------
@@ -1094,16 +1145,27 @@ namespace IntrepidBall.Editor
         {
             var m = new Malla(); Bosque.Cuadro(m, Vector3.zero, Quaternion.identity, 1, 1, Color.white); cuadro = m.Guardar("Lamina");
             Color v = Lin("5F9A3A"), cl = Lin("B8D858"), ne = Lin("141018"), bl = Lin("FFFBE8");
-            m = new Malla();
-            m.Esfera(new Vector3(0, .42f, 0), new Vector3(.67f, .53f, .62f), v, 14, 9); m.Esfera(new Vector3(0, .3f, .36f), new Vector3(.44f, .3f, .28f), cl);
-            foreach (int l in new[] { -1, 1 })
+            // Rana: lomo rojo con lunares claros, como la seta. En este bosque, eso quiere decir que rebota.
+            for (int sueno = 0; sueno < 2; sueno++)
             {
-                m.Esfera(new Vector3(l * .33f, .86f, .3f), Vector3.one * .23f, v); m.Esfera(new Vector3(l * .34f, .95f, .4f), Vector3.one * .17f, bl);
-                m.Esfera(new Vector3(l * .34f, 1.03f, .5f), Vector3.one * .085f, ne, 8, 5); m.Esfera(new Vector3(l * .56f, .14f, .38f), new Vector3(.27f, .12f, .32f), v);
-                m.Esfera(new Vector3(l * .6f, .2f, -.32f), new Vector3(.2f, .2f, .42f), Por(v, .85f));
+                m = new Malla(); Color lomo = Lin("E23A2C"), lunar = Lin("FFF2D8");
+                m.Esfera(new Vector3(0, .38f, 0), new Vector3(.69f, .46f, .64f), v, 14, 9); m.Esfera(new Vector3(0, .3f, .36f), new Vector3(.44f, .3f, .28f), cl);
+                m.Esfera(new Vector3(0, .5f, -.08f), new Vector3(.61f, .45f, .54f), lomo, 16, 10);
+                foreach (var q in new[] { (0f, -.06f, .17f), (.3f, .1f, .11f), (-.3f, .12f, .12f), (.27f, -.33f, .12f), (-.25f, -.35f, .11f), (.02f, .3f, .09f), (.46f, -.12f, .08f), (-.46f, -.1f, .09f) })
+                {
+                    var d = new Vector3(q.Item1 / .61f, 0, q.Item2 / .54f); d.y = Mathf.Sqrt(Mathf.Max(.05f, 1 - d.x * d.x - d.z * d.z));
+                    int k0 = m.v.Count; m.Esfera(Vector3.zero, new Vector3(q.Item3, .03f, q.Item3), lunar, 9, 4); m.Mover(new Vector3(q.Item1, .5f + d.y * .45f, q.Item2 - .08f), Quaternion.FromToRotation(Vector3.up, d), Vector3.one, k0);
+                }
+                foreach (int l in new[] { -1, 1 })
+                {
+                    m.Esfera(new Vector3(l * .33f, .78f, .36f), Vector3.one * .23f, v);
+                    if (sueno == 0) { m.Esfera(new Vector3(l * .34f, .87f, .46f), Vector3.one * .17f, bl); m.Esfera(new Vector3(l * .34f, .95f, .56f), Vector3.one * .085f, ne, 8, 5); }
+                    else m.Tubo(new[] { new Vector3(l * .34f - .14f, .97f, .46f), new Vector3(l * .34f, .97f, .56f), new Vector3(l * .34f + .14f, .97f, .46f) }, .03f, .03f, 5, ne); // párpados cerrados
+                    m.Esfera(new Vector3(l * .56f, .14f, .38f), new Vector3(.27f, .12f, .32f), v); m.Esfera(new Vector3(l * .6f, .2f, -.32f), new Vector3(.2f, .2f, .42f), Por(v, .85f));
+                }
+                Mesh rana = m.Pintar((p, n, c) => Por(c, .72f + .4f * Ss(0, 1, p.y))).Guardar(sueno == 0 ? "Rana" : "RanaDormida");
+                if (sueno == 0) mRana = rana; else mRanaDormida = rana;
             }
-            for (int i = 0; i < 5; i++) m.Esfera(new Vector3(.3f * Mathf.Cos(i * 2.4f), .9f - .03f * i, -.18f + .22f * Mathf.Sin(i * 2.4f)), new Vector3(.1f, .05f, .1f), Lin("3F7A2A"), 7, 4);
-            mRana = m.Pintar((p, n, c) => Por(c, .72f + .4f * Ss(0, 1, p.y))).Guardar("Rana");
 
             m = new Malla(); Color ro = Lin("E2382A");
             m.Esfera(new Vector3(0, .12f, -.04f), new Vector3(.4f, .36f, .46f), ro, 14, 8); m.Esfera(new Vector3(0, .16f, .4f), new Vector3(.24f, .2f, .18f), ne);
@@ -1199,6 +1261,8 @@ namespace IntrepidBall.Editor
             sombra.transform.localScale = new Vector3(1.6f, 1, 1.6f);
             bola.sombra = sombra.transform;
             bola.hoja = Bosque.Objeto("Hoja para planear", g.transform, MallaHoja(), mHoja).transform;
+            bola.plegada = new GameObject("Hoja plegada").transform; bola.plegada.SetParent(g.transform, false); bola.plegada.localScale = Vector3.zero;
+            foreach (int l in new[] { -1, 1 }) { Transform p = Bosque.Objeto("Media hoja", bola.plegada, MallaHoja(), mHoja, new Vector3(l * .1f, .1f, 0)).transform; p.localScale = new Vector3(.24f, .4f, .4f); p.localRotation = Quaternion.Euler(0, l * 24, l * -14); }
 
             var caida = new GameObject("Aro de caída").AddComponent<AroCaida>();
             caida.gameObject.AddComponent<MeshFilter>().sharedMesh = CrearAnillo();
@@ -1209,6 +1273,7 @@ namespace IntrepidBall.Editor
             caida.enSuelo = mBlanco;
             caida.enEnemigo = mAzul;
             caida.enVacio = mRojo;
+            var guia = new GameObject("Línea hasta donde caes").AddComponent<LineRenderer>(); guia.positionCount = 2; guia.startWidth = .05f; guia.endWidth = .16f; guia.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; guia.sharedMaterial = mBlanco; guia.enabled = false; caida.guia = guia;
 
             esfera = new GameObject("Esfera de luz").AddComponent<EsferaLuz>();
             esfera.bola = bola;
@@ -1311,18 +1376,8 @@ namespace IntrepidBall.Editor
             m.sonido.sizeDelta = new Vector2(136, 48);
             m.sonido.GetComponentInChildren<Text>().fontSize = 20;
 
-            var panel = new GameObject("Panel final", typeof(RectTransform));
-            panel.transform.SetParent(g.transform, false);
-            var r = (RectTransform)panel.transform;
-            r.anchorMin = Vector2.zero;
-            r.anchorMax = Vector2.one;
-            r.offsetMin = r.offsetMax = Vector2.zero;
-            panel.AddComponent<Image>().color = new Color(0.02f, 0.05f, 0.09f, 0.88f);
-            m.final = Texto(panel.transform, "Texto", new Vector2(0.5f, 0.5f), new Vector2(0, 60), new Vector2(700, 560), 25, TextAnchor.MiddleCenter);
-            m.panelFinal = panel;
-            m.seguir = Boton(panel.transform, "Continuar", .5f, 0, .5f, -270, 300);
-            m.repetir = Boton(panel.transform, "Repetir", .5f, -115, .5f, -355, 210);
-            m.verIntro = Boton(panel.transform, "Ver el inicio", .5f, 115, .5f, -355, 210);
+            if (Trazado1.Mapa == 2) CrearPistaMantener(g.transform);
+            CrearPantallaFinal(m, g.transform);
             m.saltar = Boton(g.transform, "Saltar", 0, 80);
             m.irMapa = Boton(g.transform, "Mapa", 0, 80); m.irMapa.anchoredPosition = new Vector2(80, -122); m.irMapa.sizeDelta = new Vector2(136, 48); m.irMapa.GetComponentInChildren<Text>().fontSize = 20;
             m.telon = new GameObject("Telón").AddComponent<Image>();
@@ -1330,15 +1385,102 @@ namespace IntrepidBall.Editor
             m.telon.color = new Color(0, 0, 0, 0); // al jugar empieza negro y se abre
             m.telon.raycastTarget = false;
             var rt = m.telon.rectTransform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
-            panel.SetActive(false);
             return m;
+        }
+
+        static readonly Color Tinta = new Color(.09f, .14f, .12f), Oro = new Color(1, .84f, .35f), Gris = new Color(.62f, .73f, .71f), Noche = new Color(.035f, .1f, .11f, .94f);
+        static Sprite SpritePanel => Icono("panel", 34, (x, y) => { float dx = Mathf.Max(0, Mathf.Abs(x) - 14), dy = Mathf.Max(0, Mathf.Abs(y) - 14); return Mathf.Sqrt(dx * dx + dy * dy) - 33; });
+        static Sprite SpriteGema => Icono("gema", 0, (x, y) => { x = Mathf.Abs(x); y = Mathf.Abs(y); return Mathf.Max(x, x * .5f + y * .866f) - 40; }, 192);
+        static Sprite SpriteEstrella => Icono("estrella", 0, (x, y) => { float a = Mathf.Repeat(Mathf.Atan2(x, y) + Mathf.PI / 5, Mathf.PI * .4f) - Mathf.PI / 5, r = Mathf.Sqrt(x * x + y * y); var p = new Vector2(r * Mathf.Cos(a), r * Mathf.Abs(Mathf.Sin(a))); Vector2 A = new Vector2(43, 0), B = new Vector2(22 * Mathf.Cos(.628f), 22 * Mathf.Sin(.628f)), d = (B - A).normalized; return Vector2.Dot(p - A, new Vector2(d.y, -d.x)) - 1.5f; }, 256);
+        static Sprite SpriteBola => Icono("bola", 0, (x, y) => Mathf.Sqrt(x * x + y * y) - 40, 192);
+
+        static Image Imagen(Transform padre, string nombre, Sprite s, Color c, Vector2 ancla, Vector2 pos, Vector2 tam)
+        {
+            var im = new GameObject(nombre).AddComponent<Image>(); im.transform.SetParent(padre, false); im.sprite = s; im.color = c; im.raycastTarget = false;
+            if (s != null && s.border.x > 0) im.type = Image.Type.Sliced;
+            im.rectTransform.anchorMin = im.rectTransform.anchorMax = ancla; im.rectTransform.anchoredPosition = pos; im.rectTransform.sizeDelta = tam;
+            return im;
+        }
+
+        static Text Letra(Transform padre, string nombre, Vector2 ancla, Vector2 pos, Vector2 tam, int cuerpo, TextAnchor alinea, Color c, bool gorda = false)
+        {
+            Text t = Texto(padre, nombre, ancla, pos, tam, cuerpo, alinea); Object.DestroyImmediate(t.GetComponent<Outline>()); t.color = c; if (gorda) t.fontStyle = FontStyle.Bold; return t;
+        }
+
+        /// Gesto de mantener pulsado: un dedo en móvil, la barra espaciadora en PC, y un aro que se llena al planear.
+        static void CrearPistaMantener(Transform lienzo)
+        {
+            Vector2 medio = new Vector2(.5f, .5f);
+            var g = new GameObject("Pista de mantener", typeof(RectTransform)); g.transform.SetParent(lienzo, false); var r = (RectTransform)g.transform; r.anchorMin = r.anchorMax = new Vector2(.5f, .24f); r.sizeDelta = Vector2.zero;
+            var p = g.AddComponent<PistaMantener>(); p.todo = g.AddComponent<CanvasGroup>(); p.todo.blocksRaycasts = false;
+            Sprite anillo = Icono("anillo", 0, (x, y) => Mathf.Abs(Mathf.Sqrt(x * x + y * y) - 39) - 4.5f, 256);
+            Imagen(g.transform, "Fondo", SpriteBola, new Color(.035f, .1f, .11f, .6f), medio, Vector2.zero, Vector2.one * 178);
+            p.hueco = Imagen(g.transform, "Hueco", anillo, new Color(1, 1, 1, .3f), medio, Vector2.zero, Vector2.one * 176);
+            p.aro = Imagen(g.transform, "Aro", anillo, new Color(.6f, 1, .4f), medio, Vector2.zero, Vector2.one * 176); p.aro.type = Image.Type.Filled; p.aro.fillMethod = Image.FillMethod.Radial360; p.aro.fillOrigin = 2; p.aro.fillAmount = 0;
+            float Tubo(float x, float y, float ax, float ay, float by, float radio) { y = Mathf.Max(0, Mathf.Max(ay - y, y - by)); x -= ax; return Mathf.Sqrt(x * x + y * y) - radio; }
+            Sprite mano = Icono("mano", 0, (x, y) => Mathf.Min(Mathf.Min(Tubo(x, y, -9, -30, 34, 8.5f), Tubo(x, y, 8, -30, 2, 8)), Mathf.Min(Tubo(x, y, 23, -30, -3, 7.5f), Mathf.Min(Tubo(x, y, 6, -34, -26, 12), Tubo(x * .8f + y * .6f, y * .8f - x * .6f, -36, -14, 6, 7)))), 256);
+            p.dedo = Imagen(g.transform, "Dedo", mano, Color.white, medio, new Vector2(0, -60), Vector2.one * 150).rectTransform;
+            Image tecla = Imagen(g.transform, "Tecla", SpritePanel, Color.white, medio, Vector2.zero, new Vector2(132, 46)); tecla.pixelsPerUnitMultiplier = 2.6f; p.tecla = tecla.rectTransform; Letra(tecla.transform, "Texto", medio, Vector2.zero, new Vector2(130, 44), 24, TextAnchor.MiddleCenter, Tinta, true).text = "Espacio";
+            Image caja = Imagen(g.transform, "Caja", SpritePanel, new Color(.035f, .1f, .11f, .74f), medio, new Vector2(0, -172), new Vector2(400, 56)); caja.pixelsPerUnitMultiplier = 1.5f;
+            p.texto = Letra(caja.transform, "Texto", medio, Vector2.zero, new Vector2(390, 50), 28, TextAnchor.MiddleCenter, Color.white, true);
+        }
+
+        static void CrearPantallaFinal(Marcador m, Transform lienzo)
+        {
+            Sprite panel = SpritePanel, estrella = SpriteEstrella, gema = SpriteGema, bola = SpriteBola;
+            Vector2 arriba = new Vector2(.5f, 1), medio = new Vector2(.5f, .5f);
+            Image fondo = Imagen(lienzo, "Pantalla final", null, new Color(.01f, .04f, .05f, .55f), medio, Vector2.zero, Vector2.zero);
+            fondo.rectTransform.anchorMin = Vector2.zero; fondo.rectTransform.anchorMax = Vector2.one;
+            var p = fondo.gameObject.AddComponent<PantallaFinal>(); p.fondo = fondo.gameObject.AddComponent<CanvasGroup>(); m.panelFinal = p;
+            Image t = Imagen(fondo.transform, "Tarjeta", panel, Noche, medio, Vector2.zero, new Vector2(668, 700)); p.tarjeta = t.rectTransform; Transform T = t.transform;
+            Letra(T, "Rótulo", arriba, new Vector2(0, -36), new Vector2(600, 34), 23, TextAnchor.MiddleCenter, Gris).text = "Nivel completado";
+            p.nombre = Letra(T, "Nombre", arriba, new Vector2(0, -80), new Vector2(640, 60), 44, TextAnchor.MiddleCenter, Color.white, true);
+
+            p.estrellas = new Image[3]; p.brillos = new Image[3]; p.retos = new Text[3];
+            Sprite halo = AssetDatabase.LoadAssetAtPath<Sprite>($"{Carpeta}/Texturas/ui_halo.png"); if (halo == null) halo = Icono("halo", 0, (x, y) => .5f - Mathf.Pow(Mathf.Clamp01(1 - Mathf.Sqrt(x * x + y * y) / 47), 2));
+            for (int i = 0; i < 3; i++)
+            {
+                float x = (i - 1) * 196, y = i == 1 ? -178 : -192, k = i == 1 ? 146 : 122;
+                p.brillos[i] = Imagen(T, "Halo", halo, new Color(1, .75f, .25f, .5f), arriba, new Vector2(x, y), Vector2.one * k * 2);
+                p.estrellas[i] = Imagen(T, "Estrella", estrella, Gris, arriba, new Vector2(x, y), Vector2.one * k);
+            }
+            for (int i = 0; i < 3; i++) p.retos[i] = Letra(T, "Reto", arriba, new Vector2((i - 1) * 196, -276), new Vector2(194, 32), 22, TextAnchor.MiddleCenter, Gris);
+
+            p.tiempo = Letra(T, "Tiempo", arriba, new Vector2(0, -338), new Vector2(500, 76), 62, TextAnchor.MiddleCenter, Color.white, true);
+            p.mejor = Letra(T, "Mejor", arriba, new Vector2(0, -394), new Vector2(500, 36), 22, TextAnchor.MiddleCenter, Gris);
+            Image cinta = Imagen(T, "Récord", panel, Oro, arriba, new Vector2(0, -396), new Vector2(360, 48)); cinta.pixelsPerUnitMultiplier = 1.5f; p.cinta = cinta.rectTransform;
+            p.textoCinta = Letra(cinta.transform, "Texto", medio, Vector2.zero, new Vector2(350, 44), 24, TextAnchor.MiddleCenter, Tinta, true);
+
+            p.premios = new RectTransform[3]; p.iconos = new Image[3]; p.estadosPremio = new Text[3]; p.incognitas = new GameObject[3];
+            string[] nombres = { "Gema", "Skin secreta", "Rubí" }; Sprite[] formas = { gema, bola, estrella };
+            for (int i = 0; i < 3; i++)
+            {
+                Image c = Imagen(T, nombres[i], panel, new Color(.08f, .18f, .19f, 1), arriba, new Vector2((i - 1) * 210, -506), new Vector2(200, 140)); p.premios[i] = c.rectTransform;
+                p.iconos[i] = Imagen(c.transform, "Icono", formas[i], Gris, arriba, new Vector2(0, -40), Vector2.one * 58);
+                Text q = Letra(c.transform, "Incógnita", arriba, new Vector2(0, -40), new Vector2(60, 60), 28, TextAnchor.MiddleCenter, Gris, true); q.text = "?"; p.incognitas[i] = q.gameObject;
+                Letra(c.transform, "Nombre", arriba, new Vector2(0, -87), new Vector2(190, 30), 22, TextAnchor.MiddleCenter, Color.white, true).text = nombres[i];
+                p.estadosPremio[i] = Letra(c.transform, "Estado", arriba, new Vector2(0, -114), new Vector2(196, 28), 19, TextAnchor.MiddleCenter, Gris);
+            }
+
+            p.botones = new GameObject("Botones", typeof(RectTransform)).GetComponent<RectTransform>(); p.botones.SetParent(T, false); p.botones.anchorMin = p.botones.anchorMax = arriba; p.botones.anchoredPosition = new Vector2(0, -638); p.botones.sizeDelta = new Vector2(620, 84);
+            RectTransform B(string texto, float x, float ancho, bool principal)
+            {
+                Image b = Imagen(p.botones, "Botón " + texto, panel, principal ? Oro : new Color(.13f, .26f, .27f, 1), medio, new Vector2(x, 0), new Vector2(ancho, 84));
+                Letra(b.transform, "Texto", medio, Vector2.zero, new Vector2(ancho, 80), principal ? 32 : 25, TextAnchor.MiddleCenter, principal ? Tinta : Color.white, true).text = texto; return b.rectTransform;
+            }
+            bool inicio = Trazado1.Mapa == 1; // la introducción se vuelve a ver desde el primer nivel
+            m.repetir = B("Repetir", inicio ? -240 : -205, inicio ? 140 : 210, false);
+            m.verIntro = B("Ver el inicio", inicio ? -72 : 0, 176, false); m.verIntro.gameObject.SetActive(inicio);
+            m.seguir = B("Continuar", inicio ? 165 : 110, inicio ? 280 : 400, true);
+            p.chispa = Imagen(T, "Chispa", bola, Oro, medio, Vector2.zero, Vector2.one * 20); p.chispa.gameObject.SetActive(false);
+            fondo.gameObject.SetActive(false);
         }
 
         static RectTransform Boton(Transform padre, string texto, float ladoAncla, float x, float alto = 1, float y = -52, float ancho = 136)
         {
             var fondo = new GameObject("Botón " + texto).AddComponent<Image>();
             fondo.transform.SetParent(padre, false);
-            fondo.color = new Color(0.02f, 0.05f, 0.09f, 0.6f);
+            fondo.sprite = SpritePanel; fondo.type = Image.Type.Sliced; fondo.color = new Color(.035f, .1f, .11f, .74f);
             RectTransform r = fondo.rectTransform;
             r.anchorMin = r.anchorMax = new Vector2(ladoAncla, alto);
             r.anchoredPosition = new Vector2(x, y);

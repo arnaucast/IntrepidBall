@@ -5,7 +5,7 @@ namespace IntrepidBall
 {
     public enum TipoEnemigo
     {
-        Salton,   // te persigue a saltitos: se pisa
+        Salton,   // rana de lomo rojo con lunares, como la seta: se pisa y rebotas
         Espino,   // erizo: se hace bola, avisa y te embiste rodando. Solo cae con la esfera
         Bicho,    // inofensivo: pasea y se aplasta con solo pasarle por encima
         Flotador  // quieto sobre el vacío: se pisa para impulsarse y vuelve a salir
@@ -23,12 +23,15 @@ namespace IntrepidBall
         [Tooltip("Zona de la que no puede salir")]
         public Vector2 zonaMin, zonaMax;
 
+        [Tooltip("Salton: está dormida. No persigue ni hace daño, pero si caes encima rebotas igual")] public bool dormida;
+        [Tooltip("Segundos que tarda en volver después de pisarla. 0 = no vuelve")] public float vuelve;
+
         [Header("Erizo")]
         [Tooltip("La forma enroscada, que es la que rueda")] public Transform rodando;
-        [Tooltip("A qué distancia se lanza, a qué velocidad y cuánto dura la embestida")] public float alcance = 5.2f;
-        public float velocidadEmbestida = 7.5f, segundosEmbestida = 1f;
+        [Tooltip("A qué distancia se lanza, a qué velocidad y cuánto rueda como mucho si no choca con nada")] public float alcance = 5.2f;
+        public float velocidadEmbestida = 7.5f, segundosEmbestida = 4f;
         [Tooltip("Lo que tiembla antes de salir: tu tiempo para apartarte")] public float segundosAviso = 0.6f;
-        [Tooltip("Lo que se queda mareado después")] public float segundosMareo = 1.1f;
+        [Tooltip("Lo que se queda mareado después")] public float segundosMareo = 1.6f;
 
         public bool Vivo { get; private set; } = true;
         public bool SePuedePisar => Vivo && tipo != TipoEnemigo.Espino;
@@ -51,7 +54,7 @@ namespace IntrepidBall
         {
             if (!Vivo)
             {
-                if (tipo == TipoEnemigo.Flotador && Time.time > reaparece) Revivir();
+                if ((tipo == TipoEnemigo.Flotador || vuelve > 0f) && Time.time > reaparece && (Juego.Instancia.bola.transform.position - inicio).sqrMagnitude > 9f) Revivir();
                 return;
             }
             if (tipo == TipoEnemigo.Flotador)
@@ -65,6 +68,13 @@ namespace IntrepidBall
             Vector3 hacia = Juego.Instancia.bola.transform.position - transform.position;
             hacia.y = 0f;
             if (tipo == TipoEnemigo.Espino) { Embestir(hacia, dt); return; }
+            if (dormida)
+            {
+                // Respira hondo: se ve que duerme.
+                float r = Mathf.Sin(Time.time * 1.7f + fase) * 0.07f;
+                visual.localScale = Vector3.Scale(escala, new Vector3(1f - r * 0.4f, 1f + r, 1f - r * 0.4f));
+                return;
+            }
             bool persigue = hacia.sqrMagnitude < distanciaAviso * distanciaAviso && !Juego.Instancia.Terminado;
             empuje = Vector3.MoveTowards(empuje, Vector3.zero, 25f * dt);
             Vector3 p = transform.position + (empuje + (persigue ? hacia.normalized * velocidad : Vector3.zero)) * dt;
@@ -84,6 +94,7 @@ namespace IntrepidBall
         Plan plan;
         float planDesde;
         Vector3 rumbo = Vector3.back;
+        float visto; // segundos desde que te ha visto
 
         void Cambiar(Plan p)
         {
@@ -104,10 +115,13 @@ namespace IntrepidBall
             switch (plan)
             {
                 case Plan.Andar:
-                    if (!ve || hacia.magnitude > distanciaAviso) break;
+                    // Desde que te ve ya no se echa atrás: dos pasos y se lanza, te alejes o no.
+                    if (!ve || visto <= 0f && hacia.magnitude > distanciaAviso) { visto = 0f; break; }
+                    visto += dt;
                     rumbo = hacia.normalized;
-                    if (lleva > 0.5f && hacia.magnitude < alcance)
+                    if (lleva > 0.5f && (hacia.magnitude < alcance || visto > 0.9f))
                     {
+                        visto = 0f;
                         Cambiar(Plan.Avisar);
                         Sonido.TocarEn(Efecto.Espino, transform.position, 0.6f, 1.5f);
                         break;
@@ -128,10 +142,25 @@ namespace IntrepidBall
                     Sonido.TocarEn(Efecto.Golpe, transform.position, 0.5f, 1.4f);
                     break;
                 case Plan.Rodar:
-                    float v = velocidadEmbestida * Mathf.Clamp01((segundosEmbestida - lleva) * 4f + 0.25f);
+                    float v = velocidadEmbestida;
                     paso = rumbo * v;
                     rodando.Rotate(Vector3.Cross(Vector3.up, rumbo), v / 0.55f * Mathf.Rad2Deg * dt, Space.World);
-                    if (lleva > segundosEmbestida) Cambiar(Plan.Mareo);
+                    if (Choca(v * dt))
+                    {
+                        empuje = -rumbo * 3.5f;
+                        Cambiar(Plan.Mareo);
+                        Sonido.TocarEn(Efecto.Aplastar, transform.position, 0.7f, 0.8f);
+                        if ((Juego.Instancia.bola.transform.position - transform.position).sqrMagnitude < 60f) Juego.Instancia.camara.Temblar(0.15f);
+                        paso = Vector3.zero;
+                    }
+                    else if (!Physics.Raycast(transform.position, Vector3.down, 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    {
+                        // Se ha pasado de largo y ha acabado en el río.
+                        Sonido.TocarEn(Efecto.Agua, transform.position, 0.9f);
+                        Morir();
+                        return;
+                    }
+                    else if (lleva > segundosEmbestida) Cambiar(Plan.Mareo);
                     break;
                 case Plan.Mareo:
                     visual.localPosition = pie;
@@ -142,16 +171,15 @@ namespace IntrepidBall
             if (plan == Plan.Andar) visual.rotation = Quaternion.Slerp(visual.rotation, Quaternion.LookRotation(rumbo), 7f * dt);
 
             Vector3 p = transform.position + (empuje + paso) * dt;
-            var dentro = new Vector3(Mathf.Clamp(p.x, zonaMin.x, zonaMax.x), p.y, Mathf.Clamp(p.z, zonaMin.y, zonaMax.y));
-            // Si choca con la maleza rebota un poco y se marea antes.
-            if (plan == Plan.Rodar && (dentro - p).sqrMagnitude > 1e-6f)
-            {
-                empuje = -rumbo * 3f;
-                Cambiar(Plan.Mareo);
-                Sonido.TocarEn(Efecto.Aplastar, transform.position, 0.5f, 0.8f);
-            }
-            transform.position = dentro;
+            // Rodando va hasta donde llegue; después vuelve andando a su sitio.
+            if (plan != Plan.Rodar)
+                p = Vector3.MoveTowards(p, new Vector3(Mathf.Clamp(p.x, zonaMin.x, zonaMax.x), p.y, Mathf.Clamp(p.z, zonaMin.y, zonaMax.y)), (plan == Plan.Andar ? 2f : 0f) * velocidad * dt);
+            transform.position = p;
         }
+
+        /// ¿Hay delante una pared, una piedra o la maleza?
+        bool Choca(float metros) =>
+            Physics.SphereCast(transform.position, 0.4f, rumbo, out RaycastHit h, metros + 0.15f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && h.normal.y < 0.5f;
 
         void Pasear(float dt)
         {
@@ -180,6 +208,15 @@ namespace IntrepidBall
                 bola.Rebotar(alturaRebote);
                 Morir();
             }
+            else if (dormida)
+            {
+                // De lado no pasa nada: te aparta con un croar.
+                Vector3 fuera = bola.transform.position - transform.position;
+                fuera.y = 0f;
+                bola.Empujar(fuera.normalized * 4f + Vector3.up * 2f);
+                if (Time.time > proximaVoz) Sonido.TocarEn(Efecto.Rana, transform.position, 0.6f, 0.7f);
+                proximaVoz = Time.time + 0.5f;
+            }
             else if (tipo != TipoEnemigo.Flotador)
                 Juego.Instancia.Golpe(transform.position);
         }
@@ -200,7 +237,7 @@ namespace IntrepidBall
         void Morir()
         {
             Vivo = false;
-            reaparece = Time.time + 2.5f;
+            reaparece = Time.time + (vuelve > 0f ? vuelve : 2.5f);
             choque.enabled = false;
             Sonido.Tocar(Efecto.Aplastar, 0.9f, Random.Range(0.9f, 1.15f));
             if (tipo == TipoEnemigo.Salton || tipo == TipoEnemigo.Bicho) StartCoroutine(Aplastado());
@@ -226,6 +263,8 @@ namespace IntrepidBall
         {
             Vivo = true;
             choque.enabled = true;
+            if (tipo == TipoEnemigo.Salton) { transform.position = inicio; visual.localPosition = pie; }
+            visual.localScale = escala;
             visual.gameObject.SetActive(true);
         }
     }

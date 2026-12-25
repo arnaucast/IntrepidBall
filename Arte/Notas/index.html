@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Notas de IntrepidBall</title>
+<meta name="claude:search" content="Página para revisar el juego IntrepidBall: imágenes de la introducción, el mapa y los niveles vistos desde arriba. Se toca un punto y se deja una nota con lo que hay que cambiar. Herramienta de comentarios sobre imagen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Nunito:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f2f24;--p:#174334;--l:#3a7460;--ink:#fbf3dc;--sub:#b9d3bd;--oro:#ffd45c;--osc:#1c2a12}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Nunito,system-ui,sans-serif;display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 340px;overflow:hidden}
+header{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:10px 16px}
+h1{font:700 26px/1.05 "Baloo 2",system-ui;margin:0 auto 0 0}
+button,textarea{font:inherit;color:inherit;background:var(--p);border:1px solid var(--l);border-radius:12px;min-height:44px;padding:8px 14px}
+button{cursor:pointer;font-weight:700}button:hover{border-color:var(--oro)}:focus-visible{outline:3px solid var(--oro);outline-offset:1px}
+.si{background:var(--oro);color:var(--osc);border-color:var(--oro)}
+nav{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px}nav button{flex:none;padding:6px 14px}nav [aria-pressed=true],.tipos [aria-pressed=true]{background:var(--oro);color:var(--osc)}
+#vista{overflow:auto;background:#0a231a;overscroll-behavior:contain}
+#foto{position:relative;margin:auto;width:min(100%,620px);cursor:crosshair}#foto img{display:block;width:100%}
+#foto button{position:absolute;transform:translate(-50%,-50%);width:36px;min-height:36px;height:36px;padding:0;border-radius:50%;background:var(--oro);color:var(--osc);border:3px solid #fff;box-shadow:0 2px 8px #000a}
+#foto .nuevo{background:#fff}
+aside{overflow:auto;border-left:1px solid var(--l);padding:14px 16px}
+aside h2{font:700 20px/1.1 "Baloo 2",system-ui;margin:0 0 8px}aside p{margin:0 0 12px;color:var(--sub)}
+#lista button{display:block;width:100%;text-align:left;margin:0 0 8px;font-weight:500;overflow-wrap:anywhere;white-space:pre-wrap}#lista b{display:block;color:var(--oro);font-size:14px}
+#estado{min-height:22px;font-size:14px;color:var(--sub)}
+form{position:fixed;z-index:5;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));background:var(--p);border:1px solid var(--oro);border-radius:18px;padding:16px;box-shadow:0 12px 40px #000b}
+form[hidden]{display:none}form h2{font:700 20px/1.1 "Baloo 2",system-ui;margin:0 0 10px}
+.tipos,.fin{display:flex;flex-wrap:wrap;gap:6px}.tipos button{padding:6px 12px;background:var(--bg)}
+textarea{width:100%;min-height:96px;margin:10px 0;background:var(--bg);resize:vertical;display:block}.fin button:first-child{margin-right:auto}
+@media(max-width:820px){body{grid-template:auto auto minmax(0,1fr) 34%/minmax(0,1fr)}aside{border:0;border-top:1px solid var(--l)}h1{font-size:21px}form{right:8px;left:8px;bottom:8px;width:auto}}
+</style></head><body>
+<header><h1>Notas de IntrepidBall</h1><button id="general">Nota general</button><button id="copiar">Copiar</button></header>
+<nav id="partes" aria-label="Partes del juego"></nav>
+<div id="vista"><div id="foto"></div></div>
+<aside><h2 id="cuantas">Tus notas</h2><p id="pista">Toca cualquier punto de la imagen y escribe qué cambiarías.</p><div id="estado" role="status"></div><div id="lista"></div></aside>
+<form id="hoja" hidden><h2 id="donde"></h2><div class="tipos" id="tipos"></div><textarea id="texto" aria-label="Tu nota" placeholder="Qué cambiarías, qué falla o qué te gusta"></textarea><div class="fin"><button type="button" id="borrar">Borrar</button><button type="button" id="cerrar">Cerrar</button><button class="si">Guardar</button></div></form>
+<script>
+{
+const $=i=>document.getElementById(i);
+// z0 y largo: metros del nivel que enseña cada imagen, de abajo arriba
+const PARTES=[
+ {id:'intro',n:'Introducción',f:'intro.jpg',z0:-6,largo:112},
+ {id:'raices',n:'Cinco raíces',f:'raices.jpg'},
+ {id:'mapa',n:'Mapa',f:'mapa.jpg'},
+ {id:'nivel1',n:'Nivel 1',f:'nivel1.jpg',z0:-4,largo:304},
+ {id:'nivel2',n:'Nivel 2',f:'nivel2.jpg',z0:-8,largo:272}];
+const TIPOS=['Cambiar','Falla','Quitar','Añadir','Me gusta'];
+let parte=PARTES[0],notas=[],col=null,ed=null;
+const guarda=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}},lee=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const nombre=id=>(PARTES.find(p=>p.id===id)||{n:'General'}).n;
+const metro=n=>{const p=PARTES.find(p=>p.id===n.parte);return p&&p.largo&&n.y!=null?Math.round(p.z0+(1-n.y)*p.largo):null};
+const lugar=n=>nombre(n.parte)+(metro(n)!=null?', metro '+metro(n):'');
+const orden=()=>[...notas].sort((a,b)=>a.creado-b.creado);
+const el=(t,o={})=>Object.assign(document.createElement(t),o);
+
+function abrirParte(p){parte=p;$('partes').replaceChildren(...PARTES.map(q=>{const b=el('button',{textContent:q.n,onclick:()=>{cerrar();abrirParte(q)}});b.setAttribute('aria-pressed',q===p);return b}));
+ const im=el('img',{src:p.f,alt:p.n+' vista desde arriba'});im.onload=()=>{$('vista').scrollTop=p.largo?1e6:0};$('foto').replaceChildren(im);guarda('ib-parte',p.id);pintar()}
+function pintar(){const o=orden();$('foto').querySelectorAll('button').forEach(b=>b.remove());
+ const chincheta=(n,t,c)=>{const b=el('button',{textContent:t,className:c,onclick:e=>{e.stopPropagation();if(n.id)editar(n)}});b.style.left=n.x*100+'%';b.style.top=n.y*100+'%';b.setAttribute('aria-label','Nota '+t);$('foto').append(b)};
+ o.forEach((n,i)=>{if(n.parte===parte.id&&n.y!=null)chincheta(n,i+1,'')});
+ if(ed&&!ed.id&&ed.parte===parte.id&&ed.y!=null)chincheta(ed,'+','nuevo');
+ $('cuantas').textContent=o.length?(o.length===1?'1 nota':o.length+' notas'):'Tus notas';
+ $('lista').replaceChildren(...o.map((n,i)=>{const b=el('button',{onclick:()=>{const p=PARTES.find(p=>p.id===n.parte);if(p&&p!==parte)abrirParte(p);editar(n);if(n.y!=null)setTimeout(()=>{$('vista').scrollTop=n.y*$('foto').offsetHeight-$('vista').clientHeight/3},120)}});b.append(el('b',{textContent:`${i+1}. ${n.tipo}. ${lugar(n)}`}),n.texto);return b}))}
+function editar(n){ed={...n};$('hoja').hidden=false;$('donde').textContent=lugar(ed);$('texto').value=ed.texto||'';$('borrar').hidden=!ed.id;tipos();pintar()}
+function tipos(){$('tipos').replaceChildren(...TIPOS.map(t=>{const b=el('button',{type:'button',textContent:t,onclick:()=>{ed.tipo=t;tipos();borrador()}});b.setAttribute('aria-pressed',ed.tipo===t);return b}))}
+function borrador(){ed.texto=$('texto').value;guarda('ib-borrador',ed)}
+function cerrar(){ed=null;$('hoja').hidden=true;guarda('ib-borrador',null);pintar()}
+const estado=t=>$('estado').textContent=t;
+$('texto').oninput=borrador;$('cerrar').onclick=cerrar;
+$('foto').onclick=e=>{const r=$('foto').getBoundingClientRect();editar({parte:parte.id,x:+((e.clientX-r.left)/r.width).toFixed(4),y:+((e.clientY-r.top)/r.height).toFixed(4),tipo:ed&&!ed.id?ed.tipo:'Cambiar',texto:ed&&!ed.id?$('texto').value:''});$('texto').focus({preventScroll:true})};
+$('general').onclick=()=>{editar({parte:'general',tipo:'Cambiar',texto:''});$('texto').focus()};
+$('hoja').onsubmit=async e=>{e.preventDefault();borrador();if(!ed.texto.trim()){$('texto').focus();return}
+ const {id,...d}=ed;d.creado=d.creado||Date.now();const m=metro(d);if(m!=null)d.metro=m;const k=id||'n'+d.creado+Math.random().toString(36).slice(2,6);
+ if(col){estado('Guardando…');try{await col.doc(k).set(d)}catch(x){estado('No se ha podido guardar. Tu texto sigue aquí: prueba otra vez.');return}estado('Guardada')}
+ else{notas=notas.filter(n=>n.id!==k).concat({id:k,...d});guarda('ib-notas',notas);estado('Guardada solo en este aparato. Pulsa Copiar y pégala en el chat.')}
+ cerrar()};
+$('borrar').onclick=async()=>{const id=ed.id;if(col){try{await col.doc(id).delete()}catch{estado('No se ha podido borrar.');return}}else{notas=notas.filter(n=>n.id!==id);guarda('ib-notas',notas)}estado('Borrada');cerrar()};
+$('copiar').onclick=async()=>{const t=orden().map((n,i)=>`${i+1}. [${n.tipo}] ${lugar(n)}${n.x!=null?` (x ${Math.round(n.x*100)}%, y ${Math.round(n.y*100)}%)`:''}: ${n.texto}`).join('\n');try{await navigator.clipboard.writeText(t||'Sin notas');estado('Copiadas')}catch{estado('El navegador no deja copiar.')}};
+abrirParte(PARTES.find(p=>p.id===lee('ib-parte'))||PARTES[0]);
+const b=lee('ib-borrador');if(b){const p=PARTES.find(p=>p.id===b.parte);if(p&&p!==parte)abrirParte(p);editar(b)}
+(async()=>{let db=null;try{db=window.claude&&await claude.use('db')}catch{}
+ if(!db){notas=lee('ib-notas')||[];estado('Las notas se guardan solo en este aparato.');pintar();return}
+ col=db.collection('notas');col.onSnapshot(s=>{notas=s.docs.map(d=>({id:d.id,...d.data()}));pintar()},()=>estado('No se han podido cargar las notas. Recarga la página.'))})();
+}
+</script></body></html>

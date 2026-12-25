@@ -315,25 +315,22 @@ namespace IntrepidBall.Editor
         // ---------- Pantalla ----------
 
         /// Dibuja las formas blancas de la interfaz: panel redondeado, gema y estrella.
-        static Sprite Icono(string nombre, int borde, System.Func<float, float, float> dentro)
+        static readonly Dictionary<string, Sprite> hechos = new Dictionary<string, Sprite>();
+        static Sprite Icono(string nombre, int borde, System.Func<float, float, float> dentro, int lado = 96)
         {
-            string ruta = $"{Carpeta}/Texturas/ui_{nombre}.png"; const int N = 96;
+            string ruta = $"{Carpeta}/Texturas/ui_{nombre}.png"; if (hechos.TryGetValue(nombre, out Sprite ya) && ya != null) return ya; int N = lado; float e = 96f / N;
             var t = new Texture2D(N, N, TextureFormat.RGBA32, false);
-            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(.5f - dentro(x + .5f - N / 2f, y + .5f - N / 2f))));
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(.5f - dentro((x + .5f - N / 2f) * e, (y + .5f - N / 2f) * e) / e)));
             System.IO.File.WriteAllBytes(ruta, t.EncodeToPNG()); Object.DestroyImmediate(t); AssetDatabase.ImportAsset(ruta);
             var i = (TextureImporter)AssetImporter.GetAtPath(ruta); i.textureType = TextureImporterType.Sprite; i.spriteImportMode = SpriteImportMode.Single; i.mipmapEnabled = false; i.alphaIsTransparency = true; i.textureCompression = TextureImporterCompression.Uncompressed; i.spriteBorder = Vector4.one * borde; i.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Sprite>(ruta);
+            return hechos[nombre] = AssetDatabase.LoadAssetAtPath<Sprite>(ruta);
         }
 
         static void PantallaMapa(Transform lienzo, Mapa mapa, Transform telon)
         {
             Marcador mk = lienzo.GetComponent<Marcador>(); mk.aviso.rectTransform.anchoredPosition = new Vector2(0, 300);
-            Sprite panel = Icono("panel", 34, (x, y) => { float dx = Mathf.Max(0, Mathf.Abs(x) - 14), dy = Mathf.Max(0, Mathf.Abs(y) - 14); return Mathf.Sqrt(dx * dx + dy * dy) - 33; });
-            Sprite hexa = Icono("gema", 0, (x, y) => { x = Mathf.Abs(x); y = Mathf.Abs(y); return Mathf.Max(x, x * .5f + y * .866f) - 40; });
-            Sprite estrella = Icono("estrella", 0, (x, y) => { float a = Mathf.Repeat(Mathf.Atan2(x, y) + Mathf.PI / 5, Mathf.PI * .4f) - Mathf.PI / 5, r = Mathf.Sqrt(x * x + y * y); var p = new Vector2(r * Mathf.Cos(a), r * Mathf.Abs(Mathf.Sin(a))); Vector2 A = new Vector2(45, 0), B = new Vector2(19 * Mathf.Cos(.628f), 19 * Mathf.Sin(.628f)), d = (B - A).normalized; return Vector2.Dot(p - A, new Vector2(d.y, -d.x)); });
+            Sprite panel = SpritePanel, hexa = SpriteGema, estrella = SpriteEstrella;
             Color oscuro = new Color(.035f, .1f, .11f, .86f), vacio = new Color(.22f, .33f, .34f, 1), verde = new Color(.2f, .89f, .57f, 1), oro = new Color(1, .8f, .3f, 1);
-            Image Imagen(Transform padre, string nombre, Sprite s, Color c, Vector2 ancla, Vector2 pos, Vector2 tam) { var im = new GameObject(nombre).AddComponent<Image>(); im.transform.SetParent(padre, false); im.sprite = s; im.color = c; im.raycastTarget = false; if (s == panel) im.type = Image.Type.Sliced; im.rectTransform.anchorMin = im.rectTransform.anchorMax = ancla; im.rectTransform.anchoredPosition = pos; im.rectTransform.sizeDelta = tam; return im; }
-            Text Letra(Transform padre, string nombre, Vector2 ancla, Vector2 pos, Vector2 tam, int cuerpo, TextAnchor alinea, Color c) { Text t = Texto(padre, nombre, ancla, pos, tam, cuerpo, alinea); Object.DestroyImmediate(t.GetComponent<Outline>()); t.color = c; return t; }
             var medio = new Vector2(.5f, .5f); Color gris = new Color(.7f, .81f, .79f);
 
             Image cont = Imagen(lienzo, "Contador de gemas", panel, oscuro, new Vector2(.5f, 1), new Vector2(0, -52), new Vector2(170, 70)); Imagen(cont.transform, "Gema", hexa, verde, new Vector2(0, .5f), new Vector2(42, 0), new Vector2(36, 36));

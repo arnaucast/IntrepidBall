@@ -331,11 +331,11 @@ namespace IntrepidBall.Editor
                 if (d > 0 && d < l) k *= d < l * .72f ? .3f : Mathf.Lerp(.3f, 1, (d - l * .72f) / (l * .28f));
                 if (d <= 0 && d > -.8f) k *= 1.2f;
             }
-            if (T1.Mapa == 1 && x > -8 && x < 8) { Sube(27, .7f); Sube(32.4f, .7f); Sube(97, 3); Baja(38, 1.4f); Baja(111, 3); }
+            if (T1.Mapa == 1 && x > -8 && x < 8) { Sube(27, .7f); Sube(32.4f, .7f); Sube(75.5f, .9f); Sube(97, 3); Baja(38, 1.4f); Baja(78.5f, .9f); Baja(111, 3); }
             return y < -.12f ? k * Mathf.Lerp(1, .38f, Ss(-.12f, -1.1f, y)) : k;
         }
 
-        static bool Salto(float z) => T1.Mapa == 1 && (Mathf.Abs(z - 27) < .9f || Mathf.Abs(z - 32.4f) < .9f || Mathf.Abs(z - 38) < .9f || Mathf.Abs(z - 97) < .9f || Mathf.Abs(z - 111) < .9f);
+        static bool Salto(float z) => T1.Mapa == 1 && (Mathf.Abs(z - 27) < .9f || Mathf.Abs(z - 32.4f) < .9f || Mathf.Abs(z - 38) < .9f || Mathf.Abs(z - 75.5f) < .7f || Mathf.Abs(z - 78.5f) < .7f || Mathf.Abs(z - 97) < .9f || Mathf.Abs(z - 111) < .9f);
 
         static float Oclusion(float x, float z)
         {
@@ -370,14 +370,14 @@ namespace IntrepidBall.Editor
 
         // ---------- crear objetos ----------
 
-        public static void Levantar(Transform padre, Transform tapaTunel, Transform tapaGema)
+        public static void Levantar(Transform padre, Transform tapaTunel, Transform tapaGema, Transform hojas)
         {
             foreach (var par in trozos)
             {
                 string[] k = par.Key.Split('|');
                 var g = new GameObject($"{k[1]} {k[2]}{"icdID"[int.Parse(k[3])]}");
                 g.SetActive(false);
-                g.transform.SetParent(k[0] == "tunel" ? tapaTunel : k[0] == "gema" ? tapaGema : padre);
+                g.transform.SetParent(k[0] == "tunel" ? tapaTunel : k[0] == "gema" ? tapaGema : k[0] == "hojas" ? hojas : padre, false);
                 var v = g.AddComponent<Vegetacion>();
                 v.modelos = modelos;
                 v.copas = new bool[modelos.Length];
@@ -456,10 +456,10 @@ namespace IntrepidBall.Editor
                 for (int i = 0; i <= N; i++)
                 {
                     float k0 = i / (float)N * 2 - 1, W1 = W;
-                    if (r.poza.z > 0)
+                    foreach (Vector3 poza in r.pozas)
                     {
-                        Vector2 e = (Vector2)r.poza - r.eje[j]; float al = Vector2.Dot(e, d), la = Vector2.Dot(e, l), R0 = r.poza.z + 1;
-                        if (la * k0 > 0 && Mathf.Abs(al) < R0) W1 = Mathf.Max(W, Mathf.Abs(la) + Mathf.Sqrt(R0 * R0 - al * al));
+                        Vector2 e = (Vector2)poza - r.eje[j]; float al = Vector2.Dot(e, d), la = Vector2.Dot(e, l), R0 = poza.z + 1;
+                        if (la * k0 > 0 && Mathf.Abs(al) < R0) W1 = Mathf.Max(W1, Mathf.Abs(la) + Mathf.Sqrt(R0 * R0 - al * al));
                     }
                     float w = k0 * W1; Vector2 p = r.eje[j] + l * w;
                     float h = r.agua - T1.Alt(p.x, p.y), esp = (pisa ? .45f * Ss(.2f, .03f, h) : Ss(.62f, .1f, h) * (.55f + .6f * Fb(p.x * 2.2f, p.y * 2.2f))) * Ss(-.4f, 0, h), tope = pisa ? .3f : .75f;

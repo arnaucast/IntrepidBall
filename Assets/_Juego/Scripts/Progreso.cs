@@ -10,7 +10,7 @@ namespace IntrepidBall
         static readonly (string id, string escena, string nombre)[] hechos =
         {
             ("bosque1c", "Nivel01_Bosque", "La luz dormida"),
-            ("bosque2a", "Nivel02_Copas", "Las copas"),
+            ("bosque2b", "Nivel02_Copas", "Las copas"),
             ("", "", "La savia"),
             ("", "", "El ciervo guardián"),
         };
