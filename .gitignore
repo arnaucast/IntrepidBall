@@ -1,0 +1,49 @@
+# --- Unity: carpetas que Unity regenera solo ---
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# --- Compilaciones del juego ---
+/[Bb]uild/
+/[Bb]uilds/
+*.apk
+*.aab
+*.unitypackage
+*.app
+*_BurstDebugInformation_DoNotShip/
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+
+# --- Archivos de editores de codigo (se regeneran) ---
+.vs/
+.idea/
+.gradle/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+
+# --- Ajustes personales y claves ---
+.claude/settings.local.json
+.env
+*.keystore
+*.jks
+
+# --- Sistema operativo ---
+.DS_Store
+Thumbs.db
+desktop.ini
