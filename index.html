@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>IntrepidBall</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1A24">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="TemplateData/icono-180.png">
+  <link rel="icon" href="TemplateData/icono-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    html, body { margin: 0; height: 100%; background: #0B1A24; overflow: hidden; overscroll-behavior: none;
+      color: #F2F6FF; font: 18px/1.45 system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    #juego { position: fixed; inset: env(safe-area-inset-top) 0 0 0; }
+    #lienzo { width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+    .capa { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; padding: 24px; box-sizing: border-box; text-align: center; background: #0B1A24; }
+    .capa[hidden] { display: none; }
+    .capa img { width: 128px; border-radius: 28px; }
+    .capa p { margin: 0; max-width: 22em; }
+    h1 { margin: 0; font-size: 32px; }
+    progress { width: 220px; accent-color: #FFD75A; }
+    button { font: 700 24px system-ui, sans-serif; padding: 16px 48px; border: 0; border-radius: 16px; background: #FFD75A; color: #0B1A24; }
+  </style>
+</head>
+<body>
+  <div id="juego"><canvas id="lienzo" tabindex="-1"></canvas></div>
+  <div id="inicio" class="capa">
+    <img src="TemplateData/icono-192.png" alt="">
+    <h1>IntrepidBall</h1>
+    <progress id="carga" max="1" value="0" aria-label="Cargando"></progress>
+    <p id="mensaje">Cargando…</p>
+    <button id="jugar" hidden>Jugar</button>
+  </div>
+  <div id="girar" class="capa" hidden><h1>Gira el móvil</h1><p>IntrepidBall se juega en vertical. La partida está en pausa.</p></div>
+
+  <script>
+    const ver = (id) => document.getElementById(id);
+    // Lo lee el juego a través de Assets/_Juego/Plugins/Dispositivo.jslib
+    // estado: 0 = esperando a que toque "Jugar", 1 = hay sensor, 2 = no hay sensor
+    const intrepid = window.intrepid = {
+      movil: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
+      estado: 0, girado: false, x: 0, y: 0, z: -1
+    };
+    if (!intrepid.movil) intrepid.estado = 2;
+
+    // Dirección de la gravedad vista desde la pantalla. Se calcula con la orientación, no con el
+    // acelerómetro: tiembla menos y tiene el mismo signo en iPhone y en Android.
+    let avisarSensor;
+    function alInclinar(e) {
+      if (e.beta === null || e.gamma === null) return;
+      const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+      const x = Math.cos(b) * Math.sin(g), y = -Math.sin(b);
+      const a = ((screen.orientation ? screen.orientation.angle : window.orientation) || 0) * Math.PI / 180;
+      intrepid.x = x * Math.cos(a) - y * Math.sin(a);
+      intrepid.y = x * Math.sin(a) + y * Math.cos(a);
+      intrepid.z = -Math.cos(b) * Math.cos(g);
+      if (avisarSensor) avisarSensor(true);
+    }
+
+    async function activarSensor() {
+      if (!window.DeviceOrientationEvent) return false;
+      try {
+        // En iPhone hay que pedir permiso, y solo se puede justo al tocar un botón.
+        // La respuesta no se mira: lo que cuenta es si después llegan datos del sensor.
+        if (DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission();
+      } catch { }
+      const llega = new Promise((si) => { avisarSensor = si; setTimeout(() => si(false), 1500); });
+      window.addEventListener("deviceorientation", alInclinar);
+      const hay = await llega;
+      avisarSensor = null;
+      if (!hay) window.removeEventListener("deviceorientation", alInclinar);
+      return hay;
+    }
+
+    // Al jugar inclinando no se toca la pantalla: sin esto el móvil la apagaría.
+    async function mantenerEncendida() {
+      try { if (navigator.wakeLock && document.visibilityState === "visible") await navigator.wakeLock.request("screen"); } catch { }
+    }
+
+    async function pantallaCompleta() {
+      if (matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches) return;
+      try {
+        await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+        await screen.orientation.lock("portrait");
+      } catch { } // iPhone no lo permite; se juega igual
+    }
+
+    ver("jugar").addEventListener("click", async () => {
+      ver("jugar").disabled = true;
+      const sensor = activarSensor(); // primero: el permiso del iPhone exige que sea lo inmediato al toque
+      pantallaCompleta();
+      mantenerEncendida();
+      document.addEventListener("visibilitychange", mantenerEncendida);
+      intrepid.estado = await sensor ? 1 : 2;
+      ver("inicio").hidden = true;
+    });
+
+    if (intrepid.movil) {
+      const horizontal = matchMedia("(orientation: landscape)");
+      const mirar = () => { intrepid.girado = horizontal.matches; ver("girar").hidden = !horizontal.matches; };
+      horizontal.addEventListener("change", mirar);
+      mirar();
+    }
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("ServiceWorker.js").catch(() => { });
+
+    function fallo(texto) {
+      ver("inicio").hidden = false;
+      ver("carga").hidden = true;
+      ver("mensaje").textContent = "No se ha podido cargar el juego. Recarga la página. (" + texto + ")";
+    }
+
+    // Unity 6000.7.1f1 da error al tocar la pantalla si el navegador tiene JSPI (Chrome reciente).
+    // Sin estas dos funciones usa su modo compatible, igual en todos los navegadores.
+    delete WebAssembly.promising;
+    delete WebAssembly.Suspending;
+
+    const guion = document.createElement("script");
+    guion.src = "Build/82452e65c3d9beb7fcbc1e4e7c75f80c.loader.js";
+    guion.onerror = () => fallo("descarga");
+    guion.onload = () => createUnityInstance(ver("lienzo"), {
+      dataUrl: "Build/f8a12f763a710ac54e83285b1604dac5.data",
+      frameworkUrl: "Build/408f0bcdeb287c11c7ea8fb31b52f309.framework.js",
+      codeUrl: "Build/780db35f6ee749b80b51336dd37e4fc3.wasm",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "IntrepidBall",
+      productVersion: "0.1.0",
+      // Más de 2 no se nota en un móvil y cuesta mucho dibujarlo.
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      showBanner: (texto, tipo) => { if (tipo === "error") fallo(texto); else console.warn(texto); }
+    }, (p) => { ver("carga").value = p; }).then(() => {
+      if (!intrepid.movil) { ver("inicio").hidden = true; ver("lienzo").focus(); return; }
+      ver("carga").hidden = true;
+      ver("mensaje").textContent = "Sujeta el móvil en vertical, como te sea cómodo. Si te pide permiso para usar el movimiento, acéptalo.";
+      ver("jugar").hidden = false;
+    }).catch((e) => fallo(e));
+    document.body.appendChild(guion);
+  </script>
+</body>
+</html>
