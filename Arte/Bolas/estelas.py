@@ -2,7 +2,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops, ImageEnhan
 import math, random
 F=lambda t,b=False: ImageFont.truetype('C:/Windows/Fonts/'+('segoeuib.ttf' if b else 'segoeui.ttf'),t)
 def bola(i,s): return Image.open('b%02d.png'%i).convert('RGBA').resize((s,s),Image.LANCZOS)
-plano=Image.open('../notas/nivel1.png').convert('RGB')
+plano=Image.open('../Notas/nivel1.jpg').convert('RGB')
 def suelo(w,h,z=120,osc=.74):
     # tierra del nivel 1, 26 px por metro
     y=plano.height-int((z+4)*26); x=int(11.9*26); k=3.0; c=plano.crop((x-int(w/k/2),y-int(h/k),x-int(w/k/2)+int(w/k),y)).resize((w,h),Image.LANCZOS)

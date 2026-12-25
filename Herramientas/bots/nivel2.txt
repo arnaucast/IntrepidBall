@@ -1,0 +1,38 @@
+using System; using System.IO; using System.Linq; using System.Collections.Generic; using UnityEngine; using UnityEditor; using IntrepidBall;
+public static class Bot {
+  static List<(string a,float x,float z)> pasos; static int i,fallos; static float t0,apice; static string log,pre; static Bola b; static bool salto,usado; static Tronco t; static int bien,mal; static float lt; static float torpe=0f; static bool caido; static bool quieto=false; static float ur;
+  static readonly System.Globalization.CultureInfo C=System.Globalization.CultureInfo.InvariantCulture;
+  static void L(string m){ File.AppendAllText(log, Juego.Instancia.Tiempo.ToString("0.0",C)+" ["+i+"] "+m+" pos="+b.transform.position.ToString("0.0")+" luces="+Juego.Instancia.Luces+"\n"); }
+  public static string Ir(string ruta,string archivo,float escala,string prefijo){ if(!EditorApplication.isPlaying||Juego.Instancia==null) return "NO LISTO"; pre=prefijo; log=archivo; File.WriteAllText(log,""); b=UnityEngine.Object.FindAnyObjectByType<Bola>(); b.GetComponent<EntradaJugador>().enabled=false; 
+    pasos=ruta.Split(';').Select(q=>q.Trim().Split(',')).Select(q=>(q[0],float.Parse(q[1],C),float.Parse(q[2],C))).ToList(); i=0; t0=Time.time; Application.runInBackground=true; Time.timeScale=escala; EditorApplication.update+=Tick; return "en marcha"; }
+  static void Fin(string m){ L(m); File.AppendAllText(log,"FIN\n"); EditorApplication.update-=Tick; Time.timeScale=1; b.Direccion=Vector2.zero; }
+  static void Mover(Vector3 d){ d.y=0; d+=new Vector3(Mathf.PerlinNoise(Time.time*.9f,3)-.48f,0,Mathf.PerlinNoise(7,Time.time*.9f)-.48f)*torpe; b.Direccion=Vector2.ClampMagnitude(new Vector2(d.x,d.z)*4f/b.velocidadMaxima,1); }
+  static void Foto(float n){ int w=590,h=1280; var c=Camera.main; var cv=UnityEngine.Object.FindAnyObjectByType<Canvas>(); cv.renderMode=RenderMode.ScreenSpaceCamera; cv.worldCamera=c; cv.planeDistance=1; Canvas.ForceUpdateCanvases();
+    var rt=new RenderTexture(w,h,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB); c.targetTexture=rt; Canvas.ForceUpdateCanvases(); c.Render(); RenderTexture.active=rt; var x=new Texture2D(w,h,TextureFormat.RGB24,false); x.ReadPixels(new Rect(0,0,w,h),0,0); x.Apply(); RenderTexture.active=null; c.targetTexture=null; cv.renderMode=RenderMode.ScreenSpaceOverlay; c.ResetAspect(); File.WriteAllBytes(@Application.dataPath+"/../Herramientas/salida/"+pre+n+".png",x.EncodeToPNG()); }
+  static void Sig(){ i++; t0=Time.time; salto=false; usado=false; t=null; }
+  static void Tick(){ try { Paso(); } catch(Exception e){ File.AppendAllText(log,"EXCEPCION "+e+"\nFIN\n"); EditorApplication.update-=Tick; Time.timeScale=1; } }
+  static void Paso(){
+    if(!EditorApplication.isPlaying||b==null){ EditorApplication.update-=Tick; return; }
+    var j=Juego.Instancia; if(j.Fallos!=fallos){ fallos=j.Fallos; if(fallos>8){ Fin("DEMASIADOS FALLOS"); return; } L("FALLO "+fallos); caido=true; } if(j.Muriendo){ t0=Time.time; return; } if(caido){ caido=false; float zz=b.transform.position.z-.6f; while(i>0&&pasos[i-1].a!="poner"&&(pasos[i-1].z>zz||pasos[i-1].a=="foto"||pasos[i-1].a=="esfera"||pasos[i-1].a=="matar")) i--; Sig(); i--; L("  retoma"); }
+    if(j.Terminado){ if(t0>0){ t0=-Time.time; L("META tocada"); } if(!usado&&Time.time+t0>7f){ usado=true; Foto(97); } if(Time.time+t0>15f){ Foto(99); Fin("META tiempo="+j.Tiempo.ToString("0.0",C)+" luces="+j.Luces+"/"+j.LucesTotales+" fallos="+j.Fallos); } return; }
+    if(i>=pasos.Count){ Fin("ruta acabada gema="+Guardado.Tiene("gema."+j.idNivel)+" skin="+Guardado.Tiene("skin."+j.idNivel)); return; }
+    var p=pasos[i]; if(Time.time-t0>14){ Foto(98); Fin("ATASCADO en "+p); return; }
+    if(Time.time-lt>1f){ lt=Time.time; if(!b.EnSuelo) L("  aire y="+b.transform.position.y.ToString("0.0")+" hoja="+b.TieneHoja+" planea="+b.Planeando); }
+    var pos=b.transform.position; var d=new Vector3(p.x-pos.x,0,p.z-pos.z);
+    if(p.a=="vuela"){ if(!salto){ b.Direccion=Vector2.zero; bool ok=true; foreach(var w in UnityEngine.Object.FindObjectsByType<Bandada>()){ float z=w.transform.position.z; if(z<pos.z-1.2f||z>p.z+1.2f) continue; float f=Mathf.Repeat(Time.time+w.desfase,w.cada); if(f<2.35f&&f>.5f) ok=false; } if(!ok) return; salto=true; } Mover(d*2); if(d.magnitude<.7f){ L("vuela toques="+Bandada.Toques); Sig(); } return; }
+    if(p.a=="sal"){ b.Direccion=new Vector2(1,0); if(!b.EnSuelo&&pos.y<p.x) { Foto(p.z); L("cae"); Sig(); } return; }
+    if(p.a=="menu"){ var mk=j.marcador; var mc=mk.GetComponent<MenuColeccion>(); var bf=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance; if(!mc.Abierto) typeof(MenuColeccion).GetMethod("Abrir",bf).Invoke(mc,null); if(!usado){ usado=true; typeof(MenuColeccion).GetMethod("Pestana",bf).Invoke(mc,new object[]{p.x<0}); typeof(MenuColeccion).GetMethod("Elegir",bf).Invoke(mc,new object[]{(int)Mathf.Abs(p.x)}); ur=Time.realtimeSinceStartup; } if(Time.realtimeSinceStartup-ur<1.6f) return; Foto(p.z); mc.Cerrar(); Sig(); return; }
+    if(p.a=="viste"){ Coleccion.Poner(false,(int)p.x); Coleccion.Poner(true,(int)p.z); Sig(); return; }
+    if(p.a=="foto"){ Foto(p.z); Sig(); return; }
+    if(p.a=="fotoen"){ if(pos.z<p.x){ b.Direccion=new Vector2(0,b.EnSuelo?.6f:1); return; } Foto(p.z); Sig(); return; }
+    if(p.a=="poner"){ b.Colocar(new Vector3(p.x,p.z>70&&p.z<97?12:p.z<100&&p.z>70?10:6,p.z)); b.DarHoja(); Sig(); return; }
+    if(p.a=="espera"){ b.Direccion=Vector2.zero; if(Time.time-t0>p.x) Sig(); return; }
+    if(p.a=="ir"){ b.Planear=false; Mover(d); if(d.magnitude<.7f){ Sig(); } return; }
+    if(p.a=="salta"&&!salto){ Mover(d); if(!b.EnSuelo) return; b.PedirSalto(); salto=true; t0=Time.time; return; }
+    if(p.a=="sube"){ b.Planear=true; Mover(new Vector3(p.x-pos.x,0,0)); if(pos.y>p.z||(b.EnSuelo&&Time.time-t0>.5f)){ L("arriba"); Sig(); } return; }
+    if(p.a=="lanza"){ b.Planear=true; Mover(d*3); if(b.Velocidad.y>8){ L("lanzado"); Sig(); } return; }
+    b.Planear=true; Mover(d*(d.z>1.5f?3:1));
+    if(p.a=="cae"){ if(b.EnSuelo&&d.magnitude<2.2f){ b.Planear=false; L("aterriza"); Sig(); } return; }
+    if(Time.time-t0>.12f&&(pos.z>=p.z-.5f)){ L("paso "+p.a); Sig(); }
+  }
+}

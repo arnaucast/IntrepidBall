@@ -1,6 +1,6 @@
 # Saca las bolas como mallas ligeras: posicion, normal, color (raiz) con oclusion, y brillo/metal/luz por vertice.
 import sys,os,struct
-D='C:/Users/Arnau/AppData/Local/Temp/claude/s/538218284094/scratchpad/bolas/'
+import os; D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'')
 src=open(D+'modelos.py',encoding='utf8').read(); corte=src.index('def semilla'); exec(compile(src[:corte],'m','exec'))
 from mathutils.bvhtree import BVHTree
 import bmesh

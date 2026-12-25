@@ -1,7 +1,7 @@
 import sys; sys.argv=['x']
 from estelas import *; from lam2 import sil
 import numpy as np, wave
-R='C:/Users/Arnau/IntrepidBall/Assets/_Juego/Resources/Coleccion/'
+R='../../Assets/_Juego/Resources/Coleccion/'
 S=200
 for nom,f in (('bolas',bola),('siluetas',sil)):
     o=Image.new('RGBA',(S*5,S*4),(0,0,0,0))
@@ -54,4 +54,4 @@ def toques(cu,fr,de,am=1,par=((1,1),)):
     return x/np.abs(x).max()*am
 SO=dict(ramas=banda(500,2600)*.18+toques(110,(500,1700),.006,.9),metal=banda(1500,5000)*.08+toques(30,(1700,3200),.09,.7,((1,1),(2.76,.5),(5.4,.25))),cascabel=toques(26,(3300,5200),.12,.8,((1,1),(1.47,.6),(2.1,.4)))+banda(3000,7000)*.05,cristal=toques(26,(2100,4200),.07,.7,((1,1),(2.3,.35)))+banda(2500,7000)*.07,lana=banda(150,700)*.75,piedra=banda(120,600)*.55+toques(70,(180,520),.012,.8))
 for k,x in SO.items():
-    x=x/np.abs(x).max()*.8; f=wave.open('C:/Users/Arnau/IntrepidBall/Assets/_Juego/Resources/Coleccion/rueda_'+k+'.wav','wb'); f.setnchannels(1); f.setsampwidth(2); f.setframerate(FS); f.writeframes((x*32767).astype('<i2').tobytes()); f.close()
+    x=x/np.abs(x).max()*.8; f=wave.open('../../Assets/_Juego/Resources/Coleccion/rueda_'+k+'.wav','wb'); f.setnchannels(1); f.setsampwidth(2); f.setframerate(FS); f.writeframes((x*32767).astype('<i2').tobytes()); f.close()

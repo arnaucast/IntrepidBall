@@ -50,3 +50,6 @@ desktop.ini
 
 # Restos que deja Unity al generar la web
 /Data/
+
+# Pruebas y copias temporales de las herramientas
+/Herramientas/salida/

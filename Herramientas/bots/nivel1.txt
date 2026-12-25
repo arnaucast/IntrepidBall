@@ -1,0 +1,70 @@
+using System; using System.IO; using System.Linq; using System.Collections.Generic; using UnityEngine; using UnityEditor; using IntrepidBall;
+public static class Bot {
+  static List<(string a,float x,float z)> pasos; static int i,fallos; static float t0,apice; static string log,pre; static Bola b; static float tEr; static int nf; static bool salto,usado; static Tronco t; static int bien,mal; static float lt; static float torpe=0f; static bool caido; static bool quieto=false; static float giro=60,ga=0,gt=0; static Trampa gq;
+  static readonly System.Globalization.CultureInfo C=System.Globalization.CultureInfo.InvariantCulture;
+  static void L(string m){ File.AppendAllText(log, Juego.Instancia.Tiempo.ToString("0.0",C)+" ["+i+"] "+m+" pos="+b.transform.position.ToString("0.0")+" luces="+Juego.Instancia.Luces+"\n"); }
+  public static string Ir(string ruta,string archivo,float escala,string prefijo){ if(!EditorApplication.isPlaying||Juego.Instancia==null) return "NO LISTO"; pre=prefijo; log=archivo; File.WriteAllText(log,""); b=UnityEngine.Object.FindAnyObjectByType<Bola>(); b.GetComponent<EntradaJugador>().enabled=false; 
+    pasos=ruta.Split(';').Select(q=>q.Trim().Split(',')).Select(q=>(q[0],float.Parse(q[1],C),float.Parse(q[2],C))).ToList(); i=0; t0=Time.time; Application.runInBackground=true; Time.timeScale=escala; EditorApplication.update+=Tick; return "en marcha"; }
+  static void Fin(string m){ L(m); File.AppendAllText(log,"FIN\n"); EditorApplication.update-=Tick; Time.timeScale=1; b.Direccion=Vector2.zero; }
+  static void Mover(Vector3 d){ d.y=0; d+=new Vector3(Mathf.PerlinNoise(Time.time*.9f,3)-.48f,0,Mathf.PerlinNoise(7,Time.time*.9f)-.48f)*torpe; b.Direccion=Vector2.ClampMagnitude(new Vector2(d.x,d.z)*4f/b.velocidadMaxima,1); }
+  static void Foto(float n){ int w=590,h=1280; var c=Camera.main; var cv=UnityEngine.Object.FindAnyObjectByType<Canvas>(); cv.renderMode=RenderMode.ScreenSpaceCamera; cv.worldCamera=c; cv.planeDistance=1; Canvas.ForceUpdateCanvases();
+    var rt=new RenderTexture(w,h,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB); c.targetTexture=rt; Canvas.ForceUpdateCanvases(); c.Render(); RenderTexture.active=rt; var x=new Texture2D(w,h,TextureFormat.RGB24,false); x.ReadPixels(new Rect(0,0,w,h),0,0); x.Apply(); RenderTexture.active=null; c.targetTexture=null; cv.renderMode=RenderMode.ScreenSpaceOverlay; c.ResetAspect(); File.WriteAllBytes(@Application.dataPath+"/../Herramientas/salida/"+pre+n+".png",x.EncodeToPNG()); }
+  static void Sig(){ i++; t0=Time.time; salto=false; usado=false; t=null; }
+  static int ult=-1;
+  static void Tick(){ try { Paso(); } catch(Exception e){ File.AppendAllText(log,"EXCEPCION "+e+"\nFIN\n"); EditorApplication.update-=Tick; Time.timeScale=1; } }
+  static void Paso(){
+    if(!EditorApplication.isPlaying||b==null){ EditorApplication.update-=Tick; return; }
+    var j=Juego.Instancia; if(i<pasos.Count&&pasos[i].a=="muere") fallos=j.Fallos; if(j.Fallos!=fallos){ fallos=j.Fallos; if(fallos>6){ Fin("DEMASIADOS FALLOS"); return; } L("FALLO "+fallos); caido=true; } if(j.Muriendo){ t0=Time.time; return; } if(caido){ caido=false; float zz=b.transform.position.z-.6f; while(i>0&&pasos[i-1].a!="poner"&&(pasos[i-1].z>zz||pasos[i-1].a=="foto"||pasos[i-1].a=="esfera"||pasos[i-1].a=="matar")) i--; Sig(); i--; L("  retoma"); }
+    if(gq==null) gq=UnityEngine.Object.FindObjectsByType<Trampa>().FirstOrDefault(q=>q.tipo==TipoTrampa.Giro&&!q.empuja); if(gq!=null&&Time.time-gt>.1f){ float an=gq.transform.eulerAngles.y; if(gt>0) giro=Mathf.DeltaAngle(ga,an)/(Time.time-gt); ga=an; gt=Time.time; }
+    if(j.Terminado){ if(t0>0){ t0=-Time.time; L("META tocada"); } int nf=(int)((Time.time+t0)/.8f); if(nf<10&&nf!=ult){ ult=nf; Foto(60+nf); } if(nf<9&&Time.time+t0>5f+nf*.8f){ nf++; Foto(70+nf); } if(Time.time+t0>18f){ Foto(99); Fin("META tiempo="+j.Tiempo.ToString("0.0",C)+" luces="+j.Luces+"/"+j.LucesTotales+" fallos="+j.Fallos); } return; }
+    if(i>=pasos.Count){ Fin("ruta acabada gema="+Guardado.Tiene("gema."+j.idNivel)+" skin="+Guardado.Tiene("skin."+j.idNivel)); return; }
+    var p=pasos[i]; if(Time.time-t0>(p.a=="balsa"?25:12)){ Foto(98); Fin("ATASCADO en "+p); return; }
+    if(apice>0&&!b.EnSuelo&&b.Velocidad.y<2f){ Foto(apice); apice=0; }
+    var pos=b.transform.position; var d=new Vector3(p.x-pos.x,0,p.z-pos.z);
+    if(p.a=="mata1"){ if(!salto){ salto=true; bien=UnityEngine.Object.FindObjectsByType<Enemigo>().Count(q=>q.Vivo&&q.tipo==TipoEnemigo.Salton); } if(UnityEngine.Object.FindObjectsByType<Enemigo>().Count(q=>q.Vivo&&q.tipo==TipoEnemigo.Salton)<bien){ L("rana pisada"); Sig(); return; } Mover(d*2); return; }
+    if(pos.z>129&&pos.z<154&&Time.time>tEr){ tEr=Time.time+.25f; string q=""; foreach(var e in UnityEngine.Object.FindObjectsByType<Enemigo>()) if(e.tipo==TipoEnemigo.Espino) q+=(e.Vivo?"":"X")+e.transform.position.ToString("0.0")+" "; L(" er "+q); }
+    if(p.a=="erizos"){ b.Direccion=Vector2.zero; foreach(var e in UnityEngine.Object.FindObjectsByType<Enemigo>()) if(e.tipo==TipoEnemigo.Espino&&e.Vivo&&(e.transform.position-pos).magnitude<2.6f&&b.EnSuelo) b.PedirSalto(); if(Time.frameCount%12==0){ string q=""; foreach(var e in UnityEngine.Object.FindObjectsByType<Enemigo>()) if(e.tipo==TipoEnemigo.Espino) q+=(e.Vivo?"":"X")+e.transform.position.ToString("0.0")+" "; L(" er "+q+"bola "); } if(Time.time-t0>p.x) Sig(); return; }
+    if(p.a=="empuja"){ Mover(d*4); if(!usado&&b.EnSuelo&&Time.time-t0>.8f){ b.PedirSalto(); usado=true; } if(Time.time-t0>2f){ L("tope"); Sig(); } return; }
+    if(p.a=="nada"){ b.Direccion=new Vector2(1,1); if(j.Muriendo) Sig(); return; }
+    if(p.a=="espera"){ b.Direccion=Vector2.zero; if(Time.time-t0>p.x) Sig(); return; }
+    if(p.a=="huye"){ Mover(d); if(d.magnitude<1){ Sig(); } return; }
+    if(p.a=="matar"||p.a=="esfera"){ var tipo=p.a=="matar"?TipoEnemigo.Salton:TipoEnemigo.Espino;
+      var e=UnityEngine.Object.FindObjectsByType<Enemigo>().Where(q=>q.Vivo&&q.tipo==tipo).OrderBy(q=>(q.transform.position-pos).sqrMagnitude).FirstOrDefault(); if(e==null){ L(p.a+" hecho"); Sig(); return; }
+      var h=e.transform.position-pos; h.y=0; if(tipo==TipoEnemigo.Salton){ Mover(h); if(b.EnSuelo&&h.magnitude<3.4f) b.PedirSalto(); } else Mover(e.transform.position-h.normalized*2.1f-pos); return; }
+    if(p.a=="viste"){ Coleccion.Poner(false,(int)p.x); Coleccion.Poner(true,(int)p.z); Sig(); return; }
+    if(p.a=="recoge"){ var q=UnityEngine.Object.FindObjectsByType<Coleccionable>().Where(o=>o.name=="Luz del erizo").OrderBy(o=>(o.transform.position-pos).sqrMagnitude).FirstOrDefault(); if(q==null){ L("luces de erizo cogidas"); Sig(); return; } if(!usado){ usado=true; Foto(80); } var h=q.transform.position-pos; h.y=0; Mover(h*1.5f); return; }
+    if(p.a=="dana"){ if(!usado){ usado=true; foreach(var e in UnityEngine.Object.FindObjectsByType<Enemigo>()) if(e.tipo==TipoEnemigo.Espino&&e.Vivo) { e.GolpeDeEsfera(pos); } L("golpe a todos"); } b.Direccion=Vector2.zero; if(Time.time-t0>p.x) Sig(); return; }
+    if(p.a=="foto"){ Foto(p.z); Sig(); return; }
+    if(p.a=="luz"){ j.esfera.Encender(true,b.transform); Sig(); return; }
+    if(p.a=="muere"){ var es=UnityEngine.Object.FindObjectsByType<Enemigo>().Where(q=>q.tipo==TipoEnemigo.Espino).ToArray(); if(!usado){ usado=true; es.First(q=>q.Vivo).SendMessage("Morir"); L("erizos vivos antes de caer: "+es.Count(q=>q.Vivo)); j.AlFoso(); return; } if(Time.time-t0<1.5f) return; L("erizos vivos al volver: "+es.Count(q=>q.Vivo)); Sig(); return; }
+    if(p.a=="apice"){ apice=p.z; Sig(); return; }
+    if(p.a=="poner"){ b.Colocar(new Vector3(p.x,p.z>=97&&p.z<111?3.7f:.7f,p.z)); Sig(); return; }
+    if(p.a=="tronco"){ // espera a que pase uno y salta a la fila de esa z
+      if(!salto){ b.Direccion=Vector2.zero; if(!b.EnSuelo) return;
+        t=UnityEngine.Object.FindObjectsByType<Tronco>().Where(q=>q.camino.Length==0&&Mathf.Abs(q.transform.position.z-p.z)<.5f&&Mathf.Abs(q.transform.position.x+q.velocidad*.6f-pos.x)<2.5f&&Mathf.Abs(pos.x)<3.6f).FirstOrDefault();
+        if(Time.time-t0>.3f&&t!=null){ b.PedirSalto(); salto=true; } return; }
+      Mover((t.transform.position-pos)*1.1f); if(!b.EnSuelo){ usado=true; return; } if(usado&&Mathf.Abs(d.z)<.9f){ L("en tronco"); Sig(); } return; }
+    if(p.a=="cristal"){ if(UnityEngine.Object.FindObjectsByType<Reactivo>().First(q=>q.tipo==TipoReactivo.Cristal).Hecho){ L("cristal roto"); Sig(); } else Mover(d); return; }
+    if(p.a=="cruza"&&!salto){ // espera quieto a que el paso esté libre
+      if(Time.time-t0<.15f){ b.Direccion=Vector2.zero; return; }
+      bool libre=true; float lar=d.magnitude; foreach(var q in UnityEngine.Object.FindObjectsByType<Trampa>()){ if(q.tipo==TipoTrampa.Borde||q.empuja||Mathf.Abs(q.transform.position.z-pos.z)>9) continue;
+        for(float dt=0;dt<lar/6f+.25f&&libre;dt+=.06f){ var w=pos+d*Mathf.Clamp01(dt*6.5f/lar); float c=Mathf.Repeat((Sonido.Pulso+dt/Sonido.SegundosPorPulso)/q.pulsos+q.desfase,1); var o=q.transform.position; float dist=99;
+          if(q.tipo==TipoTrampa.Brote){ if(!(c<.43f||c>.99f)) dist=new Vector2(w.x-o.x,w.z-o.z).magnitude-q.radio; }
+          else if(q.tipo==TipoTrampa.Balanceo){ float cc=Mathf.Repeat(Sonido.Pulso/q.pulsos+q.desfase,1), x=o.x-Mathf.Cos(cc*6.2832f)*q.recorrido+Mathf.Cos(c*6.2832f)*q.recorrido; dist=new Vector2(w.x-x,Mathf.Max(0,Mathf.Abs(w.z-o.z)-q.medio)).magnitude-q.radio; }
+          else { var e=q.transform.right; var ar=Quaternion.Euler(0,giro*dt,0)*e; var v=w-o; v.y=0; float k=Mathf.Clamp(Vector3.Dot(v,ar),-q.medio,q.medio); dist=(v-ar*k).magnitude-q.radio; }
+          if(dist<.6f) libre=false; } }
+      if(!libre&&!quieto){ b.Direccion=Vector2.zero; return; } salto=true; }
+    if(p.a=="balsa"){ if(b.EnSuelo) bien++; else mal++; b.Direccion=Vector2.zero;
+      var bl=UnityEngine.Object.FindObjectsByType<Tronco>().First(q=>q.camino.Length>0); var loc=bl.ALocal(pos);
+      if(Time.time-lt>1){ lt=Time.time; L("  balsa local="+loc.ToString("0.00")+" suelo="+b.EnSuelo); }
+      if(!quieto){ float s=0,me=99,ss=0; for(int k=1;k<bl.camino.Length;k++){ var A=bl.camino[k-1]; var B=bl.camino[k]; float l=(B-A).magnitude; for(float f=0;f<1;f+=.1f){ var g=Vector3.Lerp(A,B,f)-pos; g.y=0; if(g.magnitude<me){ me=g.magnitude; ss=s+l*f; } } s+=l; }
+        float quiero=ss<8f?1.5f:0; if(ss>9.9f&&ss<10.6f&&b.EnSuelo&&!salto){ b.PedirSalto(); salto=true; L("  salta el tronco quieto"); }
+        foreach(var q in UnityEngine.Object.FindObjectsByType<Trampa>()) if(q.unBrazo&&b.EnSuelo){ var v=pos-q.transform.position; v.y=0; if(v.magnitude>q.medio+.6f) continue; float wv=360f/(q.pulsos*Sonido.SegundosPorPulso); float a=Mathf.DeltaAngle(q.transform.eulerAngles.y,Quaternion.LookRotation(Quaternion.Euler(0,-90,0)*v).eulerAngles.y); if(a<0) a+=360; float te=a/wv; if(te<.27f&&te>.08f){ b.PedirSalto(); L("  salta el palo a "+v.magnitude.ToString("0.0")+" m"); } }
+        var w=bl.transform.right*(quiero-loc.x)+bl.transform.forward*(-loc.z); if(w.magnitude>.25f) Mover(w); if(ss>24&&!usado){ usado=true; Foto(50);} } if(d.magnitude<3f){ L("balsa llega, ha ido sin tocar nada; en el aire "+mal+" de "+(bien+mal)); Sig(); } return; }
+    if(p.a=="suelo"&&b.EnSuelo&&pos.y<2&&Time.time-t0>1.5f){ L("se queda corto, repite la seta"); b.Colocar(new Vector3(.6f,.7f,90)); i-=1; t0=Time.time; return; }
+    Mover(d);
+    if(p.a=="salta"&&!salto&&b.EnSuelo){ b.PedirSalto(); salto=true; }
+    bool llega=d.magnitude<.8f; if(p.a=="aire") llega=d.magnitude<.9f&&b.Velocidad.y>1f; if(p.a=="suelo") llega=d.magnitude<1.2f&&b.EnSuelo; if(p.a=="salta") llega=d.magnitude<1f&&b.EnSuelo&&Time.time-t0>.3f; if(p.a=="tele") llega=d.magnitude>6f;
+    if(llega){ L("paso "+p.a); Sig(); }
+  }
+}

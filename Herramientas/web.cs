@@ -1,0 +1,2 @@
+var f=UnityEngine.Application.dataPath+"/../Herramientas/salida/web.txt"; System.IO.File.WriteAllText(f,"pedido"); UnityEditor.EditorApplication.CallbackFunction a=null;
+a=()=>{ UnityEditor.EditorApplication.update-=a; System.IO.File.WriteAllText(f,"empieza"); try{ IntrepidBall.Editor.GenerarWeb.Generar(); System.IO.File.WriteAllText(f,"fin"); }catch(System.Exception e){ System.IO.File.WriteAllText(f,e.ToString()); } }; UnityEditor.EditorApplication.update+=a; return "ok";
