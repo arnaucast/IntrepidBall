@@ -24,6 +24,18 @@
     h1 { margin: 0; font-size: 32px; }
     progress { width: 220px; accent-color: #FFD75A; }
     button { font: 700 24px system-ui, sans-serif; padding: 16px 48px; border: 0; border-radius: 16px; background: #FFD75A; color: #0B1A24; }
+    /* Opinar mientras juegas: solo en la versión de prueba. */
+    #opinar { position: fixed; right: 0; top: 50%; translate: 0 -50%; width: 48px; height: 64px; padding: 0; border-radius: 14px 0 0 14px; background: #0B1A24B0; display: grid; place-items: center; }
+    #opinar[hidden] { display: none; }
+    #opinar svg { width: 26px; height: 26px; fill: #FFD75A; }
+    #notas { justify-content: flex-start; align-items: stretch; gap: 14px; text-align: left; background: #0B1A24F4; overflow-y: auto; padding: calc(20px + env(safe-area-inset-top)) max(20px, calc(50vw - 280px)) 28px; }
+    #notas h2 { margin: 0; font-size: 24px; } #notas p { max-width: none; } #sitio { color: #FFD75A; font-weight: 700; }
+    #notas button { font-size: 18px; padding: 12px 16px; min-height: 48px; background: #20394A; color: #F2F6FF; border-radius: 12px; }
+    #notas button[aria-pressed=true], #notas button.si { background: #FFD75A; color: #0B1A24; }
+    .fila { display: flex; gap: 8px; flex-wrap: wrap; } .fila button { flex: 1 1 auto; }
+    #texto, #todas { font: 17px/1.4 system-ui, sans-serif; width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; padding: 12px; background: #F2F6FF; color: #0B1A24; resize: vertical; -webkit-user-select: text; user-select: text; }
+    #lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } #lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; background: #14293A; border-radius: 12px; padding: 10px 12px; overflow-wrap: anywhere; font-size: 16px; }
+    #lista small { display: block; color: #A9BDCB; font-size: 14px; }
   </style>
 </head>
 <body>
@@ -36,6 +48,20 @@
     <button id="jugar" hidden>Jugar</button>
   </div>
   <div id="girar" class="capa" hidden><h1>Gira el móvil</h1><p>IntrepidBall se juega en vertical. La partida está en pausa.</p></div>
+
+  <button id="opinar" type="button" aria-label="Opinar sobre esta zona" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 5v-5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg></button>
+  <div id="notas" class="capa" role="dialog" aria-label="Tus opiniones" hidden>
+    <h2>¿Qué te parece esta zona?</h2>
+    <p id="sitio"></p>
+    <div class="fila" id="votos"><button type="button" aria-pressed="false">Me gusta</button><button type="button" aria-pressed="false">Retocar</button><button type="button" aria-pressed="false">Cambiar</button><button type="button" aria-pressed="false">Fallo</button></div>
+    <textarea id="texto" rows="4" aria-label="Tu opinión" placeholder="Escribe aquí lo que quieras"></textarea>
+    <div class="fila"><button type="button" id="seguir">Seguir jugando</button><button type="button" id="guardar" class="si">Guardar</button></div>
+    <h2 id="cuantas"></h2>
+    <div class="fila" id="acciones"><button type="button" id="copiar" class="si">Copiar todas</button><button type="button" id="borrar">Borrar todas</button></div>
+    <p id="dicho" role="status"></p>
+    <textarea id="todas" rows="6" readonly aria-label="Todas tus opiniones" hidden></textarea>
+    <ul id="lista"></ul>
+  </div>
 
   <script>
     const ver = (id) => document.getElementById(id);
@@ -99,7 +125,7 @@
       mantenerEncendida();
       document.addEventListener("visibilitychange", mantenerEncendida);
       intrepid.estado = await sensor ? 1 : 2;
-      ver("inicio").hidden = true;
+      ver("inicio").hidden = true; if (prueba) ver("opinar").hidden = false;
     });
 
     if (intrepid.movil) {
@@ -122,25 +148,61 @@
     delete WebAssembly.promising;
     delete WebAssembly.Suspending;
 
+    // ---------- Opiniones: se guardan en este aparato y se copian todas juntas ----------
+    let unity = null;
+    const prueba = /[?&]todo=1|[?&]opinar=1/.test(location.search) || location.pathname.includes("/prueba/");
+    {
+      const CLAVE = "intrepid.opiniones"; let notas = [], seguro = false, reloj;
+      try { notas = JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { }
+      const apunta = () => { try { localStorage.setItem(CLAVE, JSON.stringify(notas)); return true; } catch { return false; } };
+      const votos = [...ver("votos").children], voto = () => (votos.find((b) => b.getAttribute("aria-pressed") === "true") || {}).textContent || "";
+      const dice = (t) => { ver("dicho").textContent = t; };
+      const enTexto = () => {
+        const por = new Map(); notas.forEach((n) => { if (!por.has(n.nivel)) por.set(n.nivel, []); por.get(n.nivel).push(n); });
+        return "OPINIONES DE INTREPIDBALL\n" + [...por].sort((a, b) => a[0].localeCompare(b[0], "es", { numeric: true })).map(([k, l]) => "\n" + k + "\n" + l.map((n) => "- " + [n.voto && "[" + n.voto + "]", n.texto, n.zona && "(" + n.zona + ")"].filter(Boolean).join(" ")).join("\n")).join("\n");
+      };
+      const pinta = () => {
+        ver("cuantas").textContent = notas.length ? "Tus opiniones (" + notas.length + ")" : ""; ver("acciones").hidden = !notas.length; ver("acciones").style.display = notas.length ? "" : "none";
+        ver("lista").replaceChildren(...notas.map((n, i) => { const li = document.createElement("li"), d = document.createElement("div"), s = document.createElement("small"), b = document.createElement("button"); s.textContent = n.nivel + (n.zona ? ", " + n.zona : ""); d.append([n.voto, n.texto].filter(Boolean).join(". "), s); b.type = "button"; b.textContent = "Quitar"; b.onclick = () => { notas.splice(i, 1); apunta(); pinta(); }; li.append(d, b); return li; }).reverse());
+        ver("todas").hidden = true; seguro = false; ver("borrar").textContent = "Borrar todas";
+      };
+      votos.forEach((b) => b.onclick = () => { const si = b.getAttribute("aria-pressed") !== "true"; votos.forEach((x) => x.setAttribute("aria-pressed", x === b && si)); });
+      const suma = () => {
+        const t = ver("texto").value.trim(), v = voto(); if (!t && !v) return false;
+        const [nivel, zona] = intrepid.sitio || ["Sin nivel", ""]; notas.push({ nivel, zona, voto: v, texto: t }); const bien = apunta();
+        ver("texto").value = ""; votos.forEach((b) => b.setAttribute("aria-pressed", false)); pinta(); dice(bien ? "Guardada." : "Este navegador no deja guardar: cópialas antes de cerrar."); return true;
+      };
+      const abrir = () => { if (!unity) return; intrepid.nota = true; intrepid.sitio = null; unity.SendMessage("Opinion", "Abrir"); const [n, z] = intrepid.sitio || ["", ""]; ver("sitio").textContent = n + (z ? ", " + z : ""); dice(""); pinta(); ver("notas").hidden = false; ver("notas").scrollTop = 0; };
+      const cerrar = () => { suma(); ver("notas").hidden = true; document.activeElement && document.activeElement.blur(); unity.SendMessage("Opinion", "Cerrar"); intrepid.nota = false; if (!intrepid.movil) ver("lienzo").focus(); };
+      ver("opinar").onclick = abrir; ver("seguir").onclick = cerrar;
+      ver("guardar").onclick = () => { if (!suma()) dice("Elige un botón o escribe algo."); };
+      ver("copiar").onclick = async () => {
+        suma(); const t = enTexto(); let bien = false; try { await navigator.clipboard.writeText(t); bien = true; } catch { }
+        if (!bien) { const c = ver("todas"); c.value = t; c.hidden = false; c.focus(); c.select(); try { bien = document.execCommand("copy"); } catch { } }
+        dice(bien ? "Copiadas. Pégalas en el chat." : "Mantén pulsado el texto de abajo y cópialo.");
+      };
+      ver("borrar").onclick = () => { if (!seguro) { seguro = true; ver("borrar").textContent = "¿Seguro? Toca otra vez"; clearTimeout(reloj); reloj = setTimeout(() => { seguro = false; ver("borrar").textContent = "Borrar todas"; }, 4000); return; } notas = []; apunta(); pinta(); dice("Borradas."); };
+    }
+
     // El juego viaja comprimido, sin perder calidad: se baja, se abre aparte y se le pasa a Unity.
     async function bajar() {
-      const resp = await fetch("Build/cbf34cc321310c67694294d0c6196819.bin"); if (!resp.ok) throw "descarga " + resp.status;
-      const lector = resp.body.getReader(), junto = new Uint8Array(101643820); let van = 0;
-      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 101643820 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 101643820 * 100) + " %"; }
-      if (van !== 101643820) throw "descarga cortada";
+      const resp = await fetch("Build/7d98c93b7c915ee455262a490b203bd7.bin"); if (!resp.ok) throw "descarga " + resp.status;
+      const lector = resp.body.getReader(), junto = new Uint8Array(91851839); let van = 0;
+      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 91851839 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 91851839 * 100) + " %"; }
+      if (van !== 91851839) throw "descarga cortada";
       ver("mensaje").textContent = "Preparando el juego…";
       const taller = new Worker("Build/abre.js");
-      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 121994291 }, [junto.buffer]); });
+      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 112197739 }, [junto.buffer]); });
       taller.terminate();
       return URL.createObjectURL(new Blob([datos]));
     }
     const guion = document.createElement("script");
-    guion.src = "Build/30fb1f980ac18f1adfcc20c2ccc243ae.loader.js";
+    guion.src = "Build/7e7806ccdaf295fb5dcafb4ae65af243.loader.js";
     guion.onerror = () => fallo("descarga");
     guion.onload = () => bajar().then((datos) => createUnityInstance(ver("lienzo"), {
       dataUrl: datos, cacheControl: () => "no-store",
-      frameworkUrl: "Build/ef1e56daea447e88af34a27c6e591c25.framework.js",
-      codeUrl: "Build/356ecba0810afb55e387e63a095f6ae6.wasm",
+      frameworkUrl: "Build/4ed34291e6214403200a84f281a75b41.framework.js",
+      codeUrl: "Build/3bc9c1d2150343f0eb2f2672538f8bb5.wasm",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "IntrepidBall",
@@ -148,7 +210,8 @@
       // Más de 2 no se nota en un móvil y cuesta mucho dibujarlo.
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       showBanner: (texto, tipo) => { if (tipo === "error") fallo(texto); else console.warn(texto); }
-    }, (p) => { ver("carga").value = 0.8 + p * 0.2; })).then(() => {
+    }, (p) => { ver("carga").value = 0.8 + p * 0.2; })).then((u) => {
+      unity = u; if (prueba && !intrepid.movil) ver("opinar").hidden = false;
       if (!intrepid.movil) { ver("inicio").hidden = true; ver("lienzo").focus(); return; }
       ver("carga").hidden = true;
       ver("mensaje").textContent = "Sujeta el móvil en vertical, como te sea cómodo. Si te pide permiso para usar el movimiento, acéptalo.";
