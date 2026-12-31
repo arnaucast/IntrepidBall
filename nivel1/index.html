@@ -188,18 +188,6 @@
       ver("borrar").onclick = () => { if (!seguro) { seguro = true; ver("borrar").textContent = "¿Seguro? Toca otra vez"; clearTimeout(reloj); reloj = setTimeout(() => { seguro = false; ver("borrar").textContent = "Borrar todas"; }, 4000); return; } notas = []; apunta(); pinta(); dice("Borradas."); };
     }
 
-    // El juego viaja comprimido, sin perder calidad: se baja, se abre aparte y se le pasa a Unity.
-    async function bajar() {
-      const resp = await fetch("Build/5932736d8647377c9de33eaba891b6cc.bin"); if (!resp.ok) throw "descarga " + resp.status;
-      const lector = resp.body.getReader(), junto = new Uint8Array(30727097); let van = 0;
-      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 30727097 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 30727097 * 100) + " %"; }
-      if (van !== 30727097) throw "descarga cortada";
-      ver("mensaje").textContent = "Preparando el juego…";
-      const taller = new Worker("Build/abre.js");
-      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 41856650 }, [junto.buffer]); });
-      taller.terminate();
-      return URL.createObjectURL(new Blob([datos]));
-    }
     // ---------- Imágenes por segundo: la media del último segundo y el peor tirón de los últimos cinco ----------
     if (prueba) {
       let antes = 0, desde = 0, n = 0, lento = 0; const peores = [];
@@ -215,13 +203,25 @@
       requestAnimationFrame(cuenta);
     }
 
+    // El juego viaja comprimido, sin perder calidad: se baja, se abre aparte y se le pasa a Unity.
+    async function bajar() {
+      const resp = await fetch("Build/9d994e920e59d6e127ab67bee79bf554.bin"); if (!resp.ok) throw "descarga " + resp.status;
+      const lector = resp.body.getReader(), junto = new Uint8Array(31403476); let van = 0;
+      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 31403476 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 31403476 * 100) + " %"; }
+      if (van !== 31403476) throw "descarga cortada";
+      ver("mensaje").textContent = "Preparando el juego…";
+      const taller = new Worker("Build/abre.js");
+      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 43422050 }, [junto.buffer]); });
+      taller.terminate();
+      return URL.createObjectURL(new Blob([datos]));
+    }
     const guion = document.createElement("script");
-    guion.src = "Build/e08c8a65b58a4b67d4ae7b730d3b609d.loader.js";
+    guion.src = "Build/60581636d09bb7aabb8cf6646537d8d1.loader.js";
     guion.onerror = () => fallo("descarga");
     guion.onload = () => bajar().then((datos) => createUnityInstance(ver("lienzo"), {
       dataUrl: datos, cacheControl: () => "no-store",
       frameworkUrl: "Build/4ed34291e6214403200a84f281a75b41.framework.js",
-      codeUrl: "Build/95d3aa9f693cc90c40e5514f318027a2.wasm",
+      codeUrl: "Build/a8309d37ff82e8d119d1d2d538b84bde.wasm",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "IntrepidBall",
