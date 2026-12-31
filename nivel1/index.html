@@ -27,6 +27,9 @@
     /* Opinar mientras juegas: solo en la versión de prueba. */
     #opinar { position: fixed; right: 0; top: 50%; translate: 0 -50%; width: 48px; height: 64px; padding: 0; border-radius: 14px 0 0 14px; background: #0B1A24B0; display: grid; place-items: center; }
     #opinar[hidden] { display: none; }
+    /* Imágenes por segundo: solo en la versión de prueba. */
+    #fps { position: fixed; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 5px 10px; border-radius: 10px; background: #0B1A24B0; font: 600 14px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
+    #fps[hidden] { display: none; } #fps b { font-size: 18px; }
     #opinar svg { width: 26px; height: 26px; fill: #FFD75A; }
     #notas { justify-content: flex-start; align-items: stretch; gap: 14px; text-align: left; background: #0B1A24F4; overflow-y: auto; padding: calc(20px + env(safe-area-inset-top)) max(20px, calc(50vw - 280px)) 28px; }
     #notas h2 { margin: 0; font-size: 24px; } #notas p { max-width: none; } #sitio { color: #FFD75A; font-weight: 700; }
@@ -49,6 +52,7 @@
   </div>
   <div id="girar" class="capa" hidden><h1>Gira el móvil</h1><p>IntrepidBall se juega en vertical. La partida está en pausa.</p></div>
 
+  <div id="fps" hidden></div>
   <button id="opinar" type="button" aria-label="Opinar sobre esta zona" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 5v-5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg></button>
   <div id="notas" class="capa" role="dialog" aria-label="Tus opiniones" hidden>
     <h2>¿Qué te parece esta zona?</h2>
@@ -186,23 +190,38 @@
 
     // El juego viaja comprimido, sin perder calidad: se baja, se abre aparte y se le pasa a Unity.
     async function bajar() {
-      const resp = await fetch("Build/124621d06778b92d430bc59b3741ae8a.bin"); if (!resp.ok) throw "descarga " + resp.status;
-      const lector = resp.body.getReader(), junto = new Uint8Array(30507531); let van = 0;
-      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 30507531 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 30507531 * 100) + " %"; }
-      if (van !== 30507531) throw "descarga cortada";
+      const resp = await fetch("Build/5932736d8647377c9de33eaba891b6cc.bin"); if (!resp.ok) throw "descarga " + resp.status;
+      const lector = resp.body.getReader(), junto = new Uint8Array(30727097); let van = 0;
+      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 30727097 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 30727097 * 100) + " %"; }
+      if (van !== 30727097) throw "descarga cortada";
       ver("mensaje").textContent = "Preparando el juego…";
       const taller = new Worker("Build/abre.js");
-      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 41589326 }, [junto.buffer]); });
+      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 41856650 }, [junto.buffer]); });
       taller.terminate();
       return URL.createObjectURL(new Blob([datos]));
     }
+    // ---------- Imágenes por segundo: la media del último segundo y el peor tirón de los últimos cinco ----------
+    if (prueba) {
+      let antes = 0, desde = 0, n = 0, lento = 0; const peores = [];
+      const cuenta = (t) => {
+        requestAnimationFrame(cuenta);
+        if (!unity || !ver("inicio").hidden || !ver("notas").hidden || document.hidden || t - antes > 2000) { antes = desde = t; n = lento = 0; return; }
+        lento = Math.max(lento, t - antes); antes = t; n++;
+        if (t - desde < 1000) return;
+        const media = Math.round(n * 1000 / (t - desde)); peores.push(lento); if (peores.length > 5) peores.shift();
+        const peor = Math.min(media, Math.round(1000 / Math.max(...peores))), f = ver("fps"), b = document.createElement("b");
+        b.textContent = media; b.style.color = media >= 50 ? "#9BE36B" : media >= 28 ? "#FFD75A" : "#FF7A6B"; f.replaceChildren(b, " fps · peor " + peor); f.hidden = false; desde = t; n = lento = 0;
+      };
+      requestAnimationFrame(cuenta);
+    }
+
     const guion = document.createElement("script");
-    guion.src = "Build/dd88f9ee1b5c988814aaa9b1257f1208.loader.js";
+    guion.src = "Build/e08c8a65b58a4b67d4ae7b730d3b609d.loader.js";
     guion.onerror = () => fallo("descarga");
     guion.onload = () => bajar().then((datos) => createUnityInstance(ver("lienzo"), {
       dataUrl: datos, cacheControl: () => "no-store",
       frameworkUrl: "Build/4ed34291e6214403200a84f281a75b41.framework.js",
-      codeUrl: "Build/33c7a2e0e24c764420b1bbd2a57e9f91.wasm",
+      codeUrl: "Build/95d3aa9f693cc90c40e5514f318027a2.wasm",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "IntrepidBall",
