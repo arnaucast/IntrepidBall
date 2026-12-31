@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>IntrepidBall</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1A24">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="TemplateData/icono-180.png">
+  <link rel="icon" href="TemplateData/icono-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    html, body { margin: 0; height: 100%; background: #0B1A24; overflow: hidden; overscroll-behavior: none;
+      color: #F2F6FF; font: 18px/1.45 system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    #juego { position: fixed; inset: env(safe-area-inset-top) 0 0 0; }
+    #lienzo { width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+    .capa { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; padding: 24px; box-sizing: border-box; text-align: center; background: #0B1A24; }
+    .capa[hidden] { display: none; }
+    .capa img { width: 128px; border-radius: 28px; }
+    .capa p { margin: 0; max-width: 22em; }
+    h1 { margin: 0; font-size: 32px; }
+    progress { width: 220px; accent-color: #FFD75A; }
+    button { font: 700 24px system-ui, sans-serif; padding: 16px 48px; border: 0; border-radius: 16px; background: #FFD75A; color: #0B1A24; }
+    /* Opinar mientras juegas: solo en la versión de prueba. */
+    #opinar { position: fixed; right: 0; top: 50%; translate: 0 -50%; width: 48px; height: 64px; padding: 0; border-radius: 14px 0 0 14px; background: #0B1A24B0; display: grid; place-items: center; }
+    #opinar[hidden] { display: none; }
+    #opinar svg { width: 26px; height: 26px; fill: #FFD75A; }
+    #notas { justify-content: flex-start; align-items: stretch; gap: 14px; text-align: left; background: #0B1A24F4; overflow-y: auto; padding: calc(20px + env(safe-area-inset-top)) max(20px, calc(50vw - 280px)) 28px; }
+    #notas h2 { margin: 0; font-size: 24px; } #notas p { max-width: none; } #sitio { color: #FFD75A; font-weight: 700; }
+    #notas button { font-size: 18px; padding: 12px 16px; min-height: 48px; background: #20394A; color: #F2F6FF; border-radius: 12px; }
+    #notas button[aria-pressed=true], #notas button.si { background: #FFD75A; color: #0B1A24; }
+    .fila { display: flex; gap: 8px; flex-wrap: wrap; } .fila button { flex: 1 1 auto; }
+    #texto, #todas { font: 17px/1.4 system-ui, sans-serif; width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; padding: 12px; background: #F2F6FF; color: #0B1A24; resize: vertical; -webkit-user-select: text; user-select: text; }
+    #lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } #lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; background: #14293A; border-radius: 12px; padding: 10px 12px; overflow-wrap: anywhere; font-size: 16px; }
+    #lista small { display: block; color: #A9BDCB; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div id="juego"><canvas id="lienzo" tabindex="-1"></canvas></div>
+  <div id="inicio" class="capa">
+    <img src="TemplateData/icono-192.png" alt="">
+    <h1>IntrepidBall</h1>
+    <progress id="carga" max="1" value="0" aria-label="Cargando"></progress>
+    <p id="mensaje">Cargando…</p>
+    <button id="jugar" hidden>Jugar</button>
+  </div>
+  <div id="girar" class="capa" hidden><h1>Gira el móvil</h1><p>IntrepidBall se juega en vertical. La partida está en pausa.</p></div>
+
+  <button id="opinar" type="button" aria-label="Opinar sobre esta zona" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 5v-5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg></button>
+  <div id="notas" class="capa" role="dialog" aria-label="Tus opiniones" hidden>
+    <h2>¿Qué te parece esta zona?</h2>
+    <p id="sitio"></p>
+    <div class="fila" id="votos"><button type="button" aria-pressed="false">Me gusta</button><button type="button" aria-pressed="false">Retocar</button><button type="button" aria-pressed="false">Cambiar</button><button type="button" aria-pressed="false">Fallo</button></div>
+    <textarea id="texto" rows="4" aria-label="Tu opinión" placeholder="Escribe aquí lo que quieras"></textarea>
+    <div class="fila"><button type="button" id="seguir">Seguir jugando</button><button type="button" id="guardar" class="si">Guardar</button></div>
+    <h2 id="cuantas"></h2>
+    <div class="fila" id="acciones"><button type="button" id="copiar" class="si">Copiar todas</button><button type="button" id="borrar">Borrar todas</button></div>
+    <p id="dicho" role="status"></p>
+    <textarea id="todas" rows="6" readonly aria-label="Todas tus opiniones" hidden></textarea>
+    <ul id="lista"></ul>
+  </div>
+
+  <script>
+    const ver = (id) => document.getElementById(id);
+    // Lo lee el juego a través de Assets/_Juego/Plugins/Dispositivo.jslib
+    // estado: 0 = esperando a que toque "Jugar", 1 = hay sensor, 2 = no hay sensor
+    const intrepid = window.intrepid = {
+      movil: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
+      estado: 0, girado: false, x: 0, y: 0, z: -1, q: [0, 0, 0, 1]
+    };
+    if (!intrepid.movil) intrepid.estado = 2;
+
+    // Dirección de la gravedad vista desde la pantalla. Se calcula con la orientación, no con el
+    // acelerómetro: tiembla menos y tiene el mismo signo en iPhone y en Android.
+    let avisarSensor;
+    function alInclinar(e) {
+      if (e.beta === null || e.gamma === null) return;
+      const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+      const x = Math.cos(b) * Math.sin(g), y = -Math.sin(b);
+      const a = ((screen.orientation ? screen.orientation.angle : window.orientation) || 0) * Math.PI / 180;
+      intrepid.x = x * Math.cos(a) - y * Math.sin(a);
+      intrepid.y = x * Math.sin(a) + y * Math.cos(a);
+      intrepid.z = -Math.cos(b) * Math.cos(g);
+      // La postura completa (alfa, beta y gamma en un cuaternión): sirve para notar el giro como un volante.
+      const al = (e.alpha || 0) * Math.PI / 360, cx = Math.cos(b / 2), cy = Math.cos(g / 2), cz = Math.cos(al), sx = Math.sin(b / 2), sy = Math.sin(g / 2), sz = Math.sin(al);
+      intrepid.q = [sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz + sx * sy * cz, cx * cy * cz - sx * sy * sz];
+      if (avisarSensor) avisarSensor(true);
+    }
+
+    async function activarSensor() {
+      if (!window.DeviceOrientationEvent) return false;
+      try {
+        // En iPhone hay que pedir permiso, y solo se puede justo al tocar un botón.
+        // La respuesta no se mira: lo que cuenta es si después llegan datos del sensor.
+        if (DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission();
+      } catch { }
+      const llega = new Promise((si) => { avisarSensor = si; setTimeout(() => si(false), 1500); });
+      window.addEventListener("deviceorientation", alInclinar);
+      const hay = await llega;
+      avisarSensor = null;
+      if (!hay) window.removeEventListener("deviceorientation", alInclinar);
+      return hay;
+    }
+
+    // Al jugar inclinando no se toca la pantalla: sin esto el móvil la apagaría.
+    async function mantenerEncendida() {
+      try { if (navigator.wakeLock && document.visibilityState === "visible") await navigator.wakeLock.request("screen"); } catch { }
+    }
+
+    async function pantallaCompleta() {
+      if (matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches) return;
+      try {
+        await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+        await screen.orientation.lock("portrait");
+      } catch { } // iPhone no lo permite; se juega igual
+    }
+
+    ver("jugar").addEventListener("click", async () => {
+      ver("jugar").disabled = true;
+      const sensor = activarSensor(); // primero: el permiso del iPhone exige que sea lo inmediato al toque
+      pantallaCompleta();
+      mantenerEncendida();
+      document.addEventListener("visibilitychange", mantenerEncendida);
+      intrepid.estado = await sensor ? 1 : 2;
+      ver("inicio").hidden = true; if (prueba) ver("opinar").hidden = false;
+    });
+
+    if (intrepid.movil) {
+      const horizontal = matchMedia("(orientation: landscape)");
+      const mirar = () => { intrepid.girado = horizontal.matches; ver("girar").hidden = !horizontal.matches; };
+      horizontal.addEventListener("change", mirar);
+      mirar();
+    }
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("ServiceWorker.js").catch(() => { });
+
+    function fallo(texto) {
+      ver("inicio").hidden = false;
+      ver("carga").hidden = true;
+      ver("mensaje").textContent = "No se ha podido cargar el juego. Recarga la página. (" + texto + ")";
+    }
+
+    // Unity 6000.7.1f1 da error al tocar la pantalla si el navegador tiene JSPI (Chrome reciente).
+    // Sin estas dos funciones usa su modo compatible, igual en todos los navegadores.
+    delete WebAssembly.promising;
+    delete WebAssembly.Suspending;
+
+    // ---------- Opiniones: se guardan en este aparato y se copian todas juntas ----------
+    let unity = null;
+    const prueba = /[?&]todo=1|[?&]opinar=1/.test(location.search) || /\/(prueba|nivel1)\//.test(location.pathname);
+    {
+      const CLAVE = "intrepid.opiniones"; let notas = [], seguro = false, reloj;
+      try { notas = JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { }
+      const apunta = () => { try { localStorage.setItem(CLAVE, JSON.stringify(notas)); return true; } catch { return false; } };
+      const votos = [...ver("votos").children], voto = () => (votos.find((b) => b.getAttribute("aria-pressed") === "true") || {}).textContent || "";
+      const dice = (t) => { ver("dicho").textContent = t; };
+      const enTexto = () => {
+        const por = new Map(); notas.forEach((n) => { if (!por.has(n.nivel)) por.set(n.nivel, []); por.get(n.nivel).push(n); });
+        return "OPINIONES DE INTREPIDBALL\n" + [...por].sort((a, b) => a[0].localeCompare(b[0], "es", { numeric: true })).map(([k, l]) => "\n" + k + "\n" + l.map((n) => "- " + [n.voto && "[" + n.voto + "]", n.texto, n.zona && "(" + n.zona + ")"].filter(Boolean).join(" ")).join("\n")).join("\n");
+      };
+      const pinta = () => {
+        ver("cuantas").textContent = notas.length ? "Tus opiniones (" + notas.length + ")" : ""; ver("acciones").hidden = !notas.length; ver("acciones").style.display = notas.length ? "" : "none";
+        ver("lista").replaceChildren(...notas.map((n, i) => { const li = document.createElement("li"), d = document.createElement("div"), s = document.createElement("small"), b = document.createElement("button"); s.textContent = n.nivel + (n.zona ? ", " + n.zona : ""); d.append([n.voto, n.texto].filter(Boolean).join(". "), s); b.type = "button"; b.textContent = "Quitar"; b.onclick = () => { notas.splice(i, 1); apunta(); pinta(); }; li.append(d, b); return li; }).reverse());
+        ver("todas").hidden = true; seguro = false; ver("borrar").textContent = "Borrar todas";
+      };
+      votos.forEach((b) => b.onclick = () => { const si = b.getAttribute("aria-pressed") !== "true"; votos.forEach((x) => x.setAttribute("aria-pressed", x === b && si)); });
+      const suma = () => {
+        const t = ver("texto").value.trim(), v = voto(); if (!t && !v) return false;
+        const [nivel, zona] = intrepid.sitio || ["Sin nivel", ""]; notas.push({ nivel, zona, voto: v, texto: t }); const bien = apunta();
+        ver("texto").value = ""; votos.forEach((b) => b.setAttribute("aria-pressed", false)); pinta(); dice(bien ? "Guardada." : "Este navegador no deja guardar: cópialas antes de cerrar."); return true;
+      };
+      const abrir = () => { if (!unity) return; intrepid.nota = true; intrepid.sitio = null; unity.SendMessage("Opinion", "Abrir"); const [n, z] = intrepid.sitio || ["", ""]; ver("sitio").textContent = n + (z ? ", " + z : ""); dice(""); pinta(); ver("notas").hidden = false; ver("notas").scrollTop = 0; };
+      const cerrar = () => { suma(); ver("notas").hidden = true; document.activeElement && document.activeElement.blur(); unity.SendMessage("Opinion", "Cerrar"); intrepid.nota = false; if (!intrepid.movil) ver("lienzo").focus(); };
+      ver("opinar").onclick = abrir; ver("seguir").onclick = cerrar;
+      ver("guardar").onclick = () => { if (!suma()) dice("Elige un botón o escribe algo."); };
+      ver("copiar").onclick = async () => {
+        suma(); const t = enTexto(); let bien = false; try { await navigator.clipboard.writeText(t); bien = true; } catch { }
+        if (!bien) { const c = ver("todas"); c.value = t; c.hidden = false; c.focus(); c.select(); try { bien = document.execCommand("copy"); } catch { } }
+        dice(bien ? "Copiadas. Pégalas en el chat." : "Mantén pulsado el texto de abajo y cópialo.");
+      };
+      ver("borrar").onclick = () => { if (!seguro) { seguro = true; ver("borrar").textContent = "¿Seguro? Toca otra vez"; clearTimeout(reloj); reloj = setTimeout(() => { seguro = false; ver("borrar").textContent = "Borrar todas"; }, 4000); return; } notas = []; apunta(); pinta(); dice("Borradas."); };
+    }
+
+    // El juego viaja comprimido, sin perder calidad: se baja, se abre aparte y se le pasa a Unity.
+    async function bajar() {
+      const resp = await fetch("Build/7077492cc1a959af4473e47d6a6684d3.bin"); if (!resp.ok) throw "descarga " + resp.status;
+      const lector = resp.body.getReader(), junto = new Uint8Array(30674677); let van = 0;
+      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 30674677 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 30674677 * 100) + " %"; }
+      if (van !== 30674677) throw "descarga cortada";
+      ver("mensaje").textContent = "Preparando el juego…";
+      const taller = new Worker("Build/abre.js");
+      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 41002066 }, [junto.buffer]); });
+      taller.terminate();
+      return URL.createObjectURL(new Blob([datos]));
+    }
+    const guion = document.createElement("script");
+    guion.src = "Build/03b05a3f511739f835ef899cb69ae9dc.loader.js";
+    guion.onerror = () => fallo("descarga");
+    guion.onload = () => bajar().then((datos) => createUnityInstance(ver("lienzo"), {
+      dataUrl: datos, cacheControl: () => "no-store",
+      frameworkUrl: "Build/4ed34291e6214403200a84f281a75b41.framework.js",
+      codeUrl: "Build/7c8f82b683e3c4c635ab199b29488a66.wasm",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "IntrepidBall",
+      productVersion: "0.1.0",
+      // Más de 2 no se nota en un móvil y cuesta mucho dibujarlo.
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      showBanner: (texto, tipo) => { if (tipo === "error") fallo(texto); else console.warn(texto); }
+    }, (p) => { ver("carga").value = 0.8 + p * 0.2; })).then((u) => {
+      unity = u; if (prueba && !intrepid.movil) ver("opinar").hidden = false;
+      if (!intrepid.movil) { ver("inicio").hidden = true; ver("lienzo").focus(); return; }
+      ver("carga").hidden = true;
+      ver("mensaje").textContent = "Sujeta el móvil en vertical, como te sea cómodo. Si te pide permiso para usar el movimiento, acéptalo.";
+      ver("jugar").hidden = false;
+    }).catch((e) => fallo(e));
+    document.body.appendChild(guion);
+  </script>
+</body>
+</html>
