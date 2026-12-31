@@ -28,8 +28,15 @@
     #opinar { position: fixed; right: 0; top: 50%; translate: 0 -50%; width: 48px; height: 64px; padding: 0; border-radius: 14px 0 0 14px; background: #0B1A24B0; display: grid; place-items: center; }
     #opinar[hidden] { display: none; }
     /* Imágenes por segundo: solo en la versión de prueba. */
-    #fps { position: fixed; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 5px 10px; border-radius: 10px; background: #0B1A24B0; font: 600 14px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
+    #fps { position: fixed; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); min-height: 44px; padding: 5px 12px; border-radius: 10px; color: #F2F6FF; background: #0B1A24B0; font: 600 14px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
     #fps[hidden] { display: none; } #fps b { font-size: 18px; }
+    #grafica { z-index: 1; justify-content: flex-start; align-items: stretch; gap: 14px; text-align: left; background: #0B1A24F8; overflow-y: auto; padding: calc(20px + env(safe-area-inset-top)) max(16px, calc(50vw - 280px)) 28px; }
+    #grafica[hidden], #hayfps[hidden] { display: none; } #hayfps { display: grid; gap: 14px; } #grafica h2 { margin: 0; font-size: 24px; } #grafica h3 { margin: 6px 0 0; font-size: 18px; } #grafica p { max-width: none; font-size: 16px; } #aparato { color: #A9BDCB; font-size: 14px !important; overflow-wrap: anywhere; }
+    #resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } #resumen div { font-size: 14px; line-height: 1.25; color: #A9BDCB; } #resumen b { display: block; font-size: 30px; line-height: 1.15; color: #F2F6FF; }
+    #dibujo { width: 100%; display: block; background: #14293A; border-radius: 12px; touch-action: pan-y; } #dibujo text { font: 11px system-ui, sans-serif; fill: #A9BDCB; }
+    #zonas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 16px; } #zonas li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-variant-numeric: tabular-nums; } #zonas span + span { text-align: right; font-weight: 700; } #zonas small { font-weight: 400; color: #A9BDCB; font-size: 14px; margin-left: 8px; }
+    #zonas li > i { grid-column: 1 / -1; height: 6px; background: #14293A; border-radius: 3px; overflow: hidden; } #zonas i i { display: block; height: 100%; background: #FFD75A; border-radius: 0 3px 3px 0; }
+    #grafica button { font-size: 18px; padding: 12px 16px; min-height: 48px; background: #20394A; color: #F2F6FF; border-radius: 12px; } #grafica button.si { background: #FFD75A; color: #0B1A24; }
     #opinar svg { width: 26px; height: 26px; fill: #FFD75A; }
     #notas { justify-content: flex-start; align-items: stretch; gap: 14px; text-align: left; background: #0B1A24F4; overflow-y: auto; padding: calc(20px + env(safe-area-inset-top)) max(20px, calc(50vw - 280px)) 28px; }
     #notas h2 { margin: 0; font-size: 24px; } #notas p { max-width: none; } #sitio { color: #FFD75A; font-weight: 700; }
@@ -52,7 +59,20 @@
   </div>
   <div id="girar" class="capa" hidden><h1>Gira el móvil</h1><p>IntrepidBall se juega en vertical. La partida está en pausa.</p></div>
 
-  <div id="fps" hidden></div>
+  <button id="fps" type="button" aria-label="Ver la gráfica de fps" hidden></button>
+  <div id="grafica" class="capa" role="dialog" aria-label="Gráfica de fps" hidden>
+    <h2>Fps de esta partida</h2>
+    <div id="hayfps">
+      <div id="resumen"></div>
+      <svg id="dibujo" viewBox="0 0 360 210" role="img" aria-label="Fps de cada segundo. Los valores por zona están en la lista."></svg>
+      <p id="punto" role="status"></p>
+      <h3>Media por zona</h3>
+      <ul id="zonas"></ul>
+    </div>
+    <div class="fila"><button type="button" id="cierrafps">Seguir jugando</button><button type="button" id="copiafps" class="si">Copiar datos</button><button type="button" id="cerofps">Empezar de cero</button></div>
+    <p id="dichofps" role="status"></p>
+    <p id="aparato"></p>
+  </div>
   <button id="opinar" type="button" aria-label="Opinar sobre esta zona" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 5v-5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg></button>
   <div id="notas" class="capa" role="dialog" aria-label="Tus opiniones" hidden>
     <h2>¿Qué te parece esta zona?</h2>
@@ -188,40 +208,91 @@
       ver("borrar").onclick = () => { if (!seguro) { seguro = true; ver("borrar").textContent = "¿Seguro? Toca otra vez"; clearTimeout(reloj); reloj = setTimeout(() => { seguro = false; ver("borrar").textContent = "Borrar todas"; }, 4000); return; } notas = []; apunta(); pinta(); dice("Borradas."); };
     }
 
-    // ---------- Imágenes por segundo: la media del último segundo y el peor tirón de los últimos cinco ----------
+    // ---------- Imágenes por segundo: contador siempre a la vista y, al tocarlo, gráfica de la partida por zonas ----------
     if (prueba) {
-      let antes = 0, desde = 0, n = 0, lento = 0; const peores = [];
+      let antes = 0, desde = 0, n = 0, lento = 0, datos = [], elegido = -1; const peores = [];
       const cuenta = (t) => {
         requestAnimationFrame(cuenta);
-        if (!unity || !ver("inicio").hidden || !ver("notas").hidden || document.hidden || t - antes > 2000) { antes = desde = t; n = lento = 0; return; }
+        if (!unity || !ver("inicio").hidden || !ver("notas").hidden || !ver("grafica").hidden || document.hidden || t - antes > 2000) { antes = desde = t; n = lento = 0; return; }
         lento = Math.max(lento, t - antes); antes = t; n++;
         if (t - desde < 1000) return;
         const media = Math.round(n * 1000 / (t - desde)); peores.push(lento); if (peores.length > 5) peores.shift();
         const peor = Math.min(media, Math.round(1000 / Math.max(...peores))), f = ver("fps"), b = document.createElement("b");
-        b.textContent = media; b.style.color = media >= 50 ? "#9BE36B" : media >= 28 ? "#FFD75A" : "#FF7A6B"; f.replaceChildren(b, " fps · peor " + peor); f.hidden = false; desde = t; n = lento = 0;
+        b.textContent = media; b.style.color = media >= 50 ? "#9BE36B" : media >= 28 ? "#FFD75A" : "#FF7A6B"; f.replaceChildren(b, " fps · peor " + peor); f.hidden = false;
+        intrepid.donde = null; unity.SendMessage("Opinion", "Donde");
+        if (intrepid.donde) { datos.push({ m: media, p: Math.min(media, Math.round(1000 / lento)), x: intrepid.donde[0], z: intrepid.donde[1], zona: null }); if (datos.length > 1800) datos.shift(); }
+        desde = t; n = lento = 0;
       };
       requestAnimationFrame(cuenta);
+
+      const NS = "http://www.w3.org/2000/svg", AN = 360, AL = 210, IZ = 26, DE = 8, AR = 22, AB = 22;
+      const el = (q, a, t) => { const e = document.createElementNS(NS, q); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; };
+      const reloj = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+      const corto = (z) => /^Secreto/.test(z) ? "S" + z.match(/\d+/)[0] : (z.match(/^\d+/) || ["·"])[0];
+      const largo = (z) => z ? z.replace(/^(\d+) /, "$1. ") : "Entre zonas";
+      const media = (l, k) => Math.round(l.reduce((a, d) => a + d[k], 0) / l.length);
+      const porZonas = () => { const m = new Map(); datos.forEach((d) => { if (!m.has(d.zona)) m.set(d.zona, []); m.get(d.zona).push(d); }); return [...m].map(([z, l]) => ({ z, s: l.length, m: media(l, "m"), p: Math.min(...l.map((d) => d.p)) })); };
+      let X, Y;
+      const senala = (i) => {
+        elegido = i; const d = datos[i], c = ver("cursor"); if (!c || !d) return;
+        c.replaceChildren(el("line", { x1: X(i), x2: X(i), y1: AR, y2: AL - AB, stroke: "#F2F6FF", "stroke-width": 1, opacity: .6 }), el("circle", { cx: X(i), cy: Y(d.m), r: 5, fill: "#FFD75A", stroke: "#14293A", "stroke-width": 2 }));
+        ver("punto").textContent = reloj(i) + " · " + largo(d.zona) + ": " + d.m + " fps, peor momento " + d.p;
+      };
+      const dibuja = () => {
+        const g = ver("dibujo"), N = datos.length, tope = Math.max(60, Math.ceil((Math.max(...datos.map((d) => d.m)) - 6) / 30) * 30);
+        X = (i) => IZ + (N < 2 ? 0 : i / (N - 1)) * (AN - IZ - DE); Y = (v) => AR + (1 - Math.min(v, tope * 1.03) / tope) * (AL - AR - AB); g.replaceChildren();
+        // Franjas: por qué zona ibas. El número es el mismo de la lista de abajo.
+        for (let i = 0, par = 0; i < N; par++) {
+          let k = i; while (k + 1 < N && datos[k + 1].zona === datos[i].zona) k++;
+          const a = X(i), b = k + 1 < N ? X(k + 1) : X(k); if (par % 2 === 0) g.append(el("rect", { x: a, y: AR, width: Math.max(0, b - a), height: AL - AR - AB, fill: "#F2F6FF", opacity: .06 }));
+          if (b - a > 13) g.append(el("text", { x: (a + b) / 2, y: AR - 7, "text-anchor": "middle" }, corto(datos[i].zona))); i = k + 1;
+        }
+        for (let v = 0; v <= tope; v += 30) g.append(el("line", { x1: IZ, x2: AN - DE, y1: Y(v), y2: Y(v), stroke: "#A9BDCB", "stroke-width": 1, opacity: v ? .28 : .6 }), el("text", { x: IZ - 6, y: Y(v) + 4, "text-anchor": "end" }, v));
+        [0, N - 1].forEach((i, q) => { if (q === 0 || N > 1) g.append(el("text", { x: X(i), y: AL - 5, "text-anchor": q ? "end" : "start" }, reloj(i))); });
+        const linea = datos.map((d, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(d.m).toFixed(1)).join("");
+        g.append(el("path", { d: linea, fill: "none", stroke: "#FFD75A", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }), el("g", { id: "cursor" }));
+        const bajos = datos.filter((d) => d.m < 30).length; ver("resumen").replaceChildren(...[[media(datos, "m"), "fps de media"], [Math.min(...datos.map((d) => d.m)), "peor segundo"], [Math.round(bajos / N * 100) + " %", "por debajo de 30"]].map(([v, t]) => { const d = document.createElement("div"), b = document.createElement("b"); b.textContent = v; d.append(b, t); return d; }));
+        ver("zonas").replaceChildren(...porZonas().map((q) => { const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span"), c = document.createElement("i"), r = document.createElement("i"); a.textContent = largo(q.z); b.textContent = (q.m < 30 ? "▼ " : "") + q.m + " fps"; const s = document.createElement("small"); s.textContent = q.s + " s · peor " + q.p; b.append(s); r.style.width = Math.min(100, q.m / tope * 100) + "%"; c.append(r); li.append(a, b, c); return li; }));
+        senala(datos.reduce((a, d, i) => d.m < datos[a].m ? i : a, 0));
+      };
+      const aparato = () => { const l = ver("lienzo"), c = l.getContext("webgl2"), i = c && c.getExtension("WEBGL_debug_renderer_info"); return l.width + "×" + l.height + " píxeles" + (i ? " · " + c.getParameter(i.UNMASKED_RENDERER_WEBGL) : ""); };
+      const abre = () => {
+        if (!unity) return; intrepid.nota = true; const hay = datos.length > 1; ver("hayfps").hidden = !hay; ver("punto").textContent = hay ? "" : "Juega unos segundos y vuelve a abrirla."; ver("grafica").hidden = false; ver("grafica").scrollTop = 0; ver("aparato").textContent = aparato(); ver("dichofps").textContent = "";
+        if (!hay) return;
+        const faltan = datos.filter((d) => d.zona === null); if (faltan.length) { intrepid.zonas = null; unity.SendMessage("Opinion", "Zonas", faltan.map((d) => d.x.toFixed(1) + "," + d.z.toFixed(1)).join(";")); faltan.forEach((d, i) => { d.zona = (intrepid.zonas && intrepid.zonas[i]) || ""; }); }
+        dibuja();
+      };
+      ver("fps").onclick = abre;
+      ver("cierrafps").onclick = () => { ver("grafica").hidden = true; document.activeElement && document.activeElement.blur(); intrepid.nota = false; if (!intrepid.movil) ver("lienzo").focus(); };
+      ver("cerofps").onclick = () => { datos = []; ver("cierrafps").click(); };
+      const busca = (e) => { const r = ver("dibujo").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * AN; senala(Math.max(0, Math.min(datos.length - 1, Math.round((x - IZ) / (AN - IZ - DE) * (datos.length - 1))))); };
+      ver("dibujo").addEventListener("pointerdown", busca); ver("dibujo").addEventListener("pointermove", busca);
+      ver("copiafps").onclick = async () => {
+        const t = "FPS DE INTREPIDBALL\n" + aparato() + "\n" + reloj(datos.length) + " jugados, media " + media(datos, "m") + ", peor segundo " + Math.min(...datos.map((d) => d.m)) + "\n\nPor zonas (media, peor momento, segundos)\n" + porZonas().map((q) => "- " + largo(q.z) + ": " + q.m + ", " + q.p + ", " + q.s + " s").join("\n") + "\n\nCada segundo\n" + datos.map((d) => d.m).join(" ") + "\n\nPeores sitios (x, z)\n" + [...datos].sort((a, b) => a.m - b.m).slice(0, 6).map((d) => "- " + d.m + " fps en " + d.x.toFixed(0) + ", " + d.z.toFixed(0) + " (" + largo(d.zona) + ")").join("\n");
+        let bien = false; try { await navigator.clipboard.writeText(t); bien = true; } catch { const c = document.createElement("textarea"); c.value = t; c.style.cssText = "-webkit-user-select:text;user-select:text"; ver("grafica").append(c); c.select(); try { bien = document.execCommand("copy"); } catch { } c.remove(); }
+        ver("dichofps").textContent = bien ? "Copiado. Pégalo en el chat." : "No se ha podido copiar: haz una captura de pantalla.";
+      };
     }
 
     // El juego viaja comprimido, sin perder calidad: se baja, se abre aparte y se le pasa a Unity.
     async function bajar() {
-      const resp = await fetch("Build/f32dfa92f51245e144c3520f395cae35.bin"); if (!resp.ok) throw "descarga " + resp.status;
-      const lector = resp.body.getReader(), junto = new Uint8Array(31261093); let van = 0;
-      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 31261093 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 31261093 * 100) + " %"; }
-      if (van !== 31261093) throw "descarga cortada";
+      const resp = await fetch("Build/b9fbae42bbaf36ac2613cc145b271986.bin"); if (!resp.ok) throw "descarga " + resp.status;
+      const lector = resp.body.getReader(), junto = new Uint8Array(31263880); let van = 0;
+      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 31263880 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 31263880 * 100) + " %"; }
+      if (van !== 31263880) throw "descarga cortada";
       ver("mensaje").textContent = "Preparando el juego…";
       const taller = new Worker("Build/abre.js");
-      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 43735978 }, [junto.buffer]); });
+      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 43737062 }, [junto.buffer]); });
       taller.terminate();
       return URL.createObjectURL(new Blob([datos]));
     }
     const guion = document.createElement("script");
-    guion.src = "Build/799ba785b7812a6899ebbc3d3fc0a2f2.loader.js";
+    guion.src = "Build/2ba3cafae7b15a1915ac9bdbf68fdfd6.loader.js";
     guion.onerror = () => fallo("descarga");
     guion.onload = () => bajar().then((datos) => createUnityInstance(ver("lienzo"), {
       dataUrl: datos, cacheControl: () => "no-store",
-      frameworkUrl: "Build/596d949fccb4e99cc781c1a70a13cf26.framework.js",
-      codeUrl: "Build/c12d1698b5764bf123109f5b02074021.wasm",
+      frameworkUrl: "Build/a53e531dec390858cb010709e141096b.framework.js",
+      codeUrl: "Build/339997ab683536cc170459ab5784a167.wasm",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "IntrepidBall",
