@@ -276,23 +276,23 @@
 
     // El juego viaja comprimido, sin perder calidad: se baja, se abre aparte y se le pasa a Unity.
     async function bajar() {
-      const resp = await fetch("Build/5b4b0b5396eaa995ff1561b6a525443a.bin"); if (!resp.ok) throw "descarga " + resp.status;
-      const lector = resp.body.getReader(), junto = new Uint8Array(48578312); let van = 0;
-      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 48578312 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 48578312 * 100) + " %"; }
-      if (van !== 48578312) throw "descarga cortada";
+      const resp = await fetch("Build/8ae153cfed8eaf0ef6581335dab12e65.bin"); if (!resp.ok) throw "descarga " + resp.status;
+      const lector = resp.body.getReader(), junto = new Uint8Array(48948811); let van = 0;
+      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 48948811 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 48948811 * 100) + " %"; }
+      if (van !== 48948811) throw "descarga cortada";
       ver("mensaje").textContent = "Preparando el juego…";
       const taller = new Worker("Build/abre.js");
-      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 67763280 }, [junto.buffer]); });
+      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 68201136 }, [junto.buffer]); });
       taller.terminate();
       return URL.createObjectURL(new Blob([datos]));
     }
     const guion = document.createElement("script");
-    guion.src = "Build/eae80175e2066587086018aa009cf718.loader.js";
+    guion.src = "Build/3a7b242f4d17451f7093535c563d817f.loader.js";
     guion.onerror = () => fallo("descarga");
     guion.onload = () => bajar().then((datos) => createUnityInstance(ver("lienzo"), {
       dataUrl: datos, cacheControl: () => "no-store",
       frameworkUrl: "Build/a53e531dec390858cb010709e141096b.framework.js",
-      codeUrl: "Build/083d7433779939d820bce78a89dbc074.wasm",
+      codeUrl: "Build/62a6ee24ed73c120401ccc486f67b16c.wasm",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "IntrepidBall",
