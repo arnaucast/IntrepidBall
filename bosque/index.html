@@ -37,6 +37,11 @@
     #zonas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 16px; } #zonas li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-variant-numeric: tabular-nums; } #zonas span + span { text-align: right; font-weight: 700; } #zonas small { font-weight: 400; color: #A9BDCB; font-size: 14px; margin-left: 8px; }
     #zonas li > i { grid-column: 1 / -1; height: 6px; background: #14293A; border-radius: 3px; overflow: hidden; } #zonas i i { display: block; height: 100%; background: #FFD75A; border-radius: 0 3px 3px 0; }
     #grafica button { font-size: 18px; padding: 12px 16px; min-height: 48px; background: #20394A; color: #F2F6FF; border-radius: 12px; } #grafica button.si { background: #FFD75A; color: #0B1A24; }
+    /* Elegir nivel: solo en la versión de prueba del bosque. */
+    #niveles { display: grid; gap: 10px; width: min(100%, 340px); } #niveles[hidden], #otro[hidden] { display: none; }
+    #niveles button { display: grid; gap: 2px; text-align: left; font-size: 20px; line-height: 1.2; padding: 12px 18px; min-height: 64px; background: #20394A; color: #F2F6FF; } #niveles small { font-size: 15px; font-weight: 400; color: #B9CAD6; }
+    #niveles button.ultimo { background: #FFD75A; color: #0B1A24; } #niveles .ultimo small { color: #3A3A1C; }
+    #otro { position: fixed; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); min-height: 44px; padding: 5px 14px; border-radius: 10px; color: #F2F6FF; background: #0B1A24B0; font: 600 15px/1.3 system-ui, sans-serif; }
     #opinar svg { width: 26px; height: 26px; fill: #FFD75A; }
     #notas { justify-content: flex-start; align-items: stretch; gap: 14px; text-align: left; background: #0B1A24F4; overflow-y: auto; padding: calc(20px + env(safe-area-inset-top)) max(20px, calc(50vw - 280px)) 28px; }
     #notas h2 { margin: 0; font-size: 24px; } #notas p { max-width: none; } #sitio { color: #FFD75A; font-weight: 700; }
@@ -56,9 +61,11 @@
     <progress id="carga" max="1" value="0" aria-label="Cargando"></progress>
     <p id="mensaje">Cargando…</p>
     <button id="jugar" hidden>Jugar</button>
+    <div id="niveles" hidden></div>
   </div>
   <div id="girar" class="capa" hidden><h1>Gira el móvil</h1><p>IntrepidBall se juega en vertical. La partida está en pausa.</p></div>
 
+  <button id="otro" type="button" hidden>Niveles</button>
   <button id="fps" type="button" aria-label="Ver la gráfica de fps" hidden></button>
   <div id="grafica" class="capa" role="dialog" aria-label="Gráfica de fps" hidden>
     <h2>Fps de esta partida</h2>
@@ -276,23 +283,23 @@
 
     // El juego viaja comprimido, sin perder calidad: se baja, se abre aparte y se le pasa a Unity.
     async function bajar() {
-      const resp = await fetch("Build/c17e1e2599b62694278800a2b42adc38.bin"); if (!resp.ok) throw "descarga " + resp.status;
-      const lector = resp.body.getReader(), junto = new Uint8Array(49463972); let van = 0;
-      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 49463972 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 49463972 * 100) + " %"; }
-      if (van !== 49463972) throw "descarga cortada";
+      const resp = await fetch("Build/252eadccc1ba7619e0dfcefc91229f59.bin"); if (!resp.ok) throw "descarga " + resp.status;
+      const lector = resp.body.getReader(), junto = new Uint8Array(48568806); let van = 0;
+      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 48568806 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 48568806 * 100) + " %"; }
+      if (van !== 48568806) throw "descarga cortada";
       ver("mensaje").textContent = "Preparando el juego…";
       const taller = new Worker("Build/abre.js");
-      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 69084664 }, [junto.buffer]); });
+      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 67806200 }, [junto.buffer]); });
       taller.terminate();
       return URL.createObjectURL(new Blob([datos]));
     }
     const guion = document.createElement("script");
-    guion.src = "Build/d3885635c24e227a8cbc980a909f7614.loader.js";
+    guion.src = "Build/0395a4857818ff9d9df9249b9eaa7877.loader.js";
     guion.onerror = () => fallo("descarga");
     guion.onload = () => bajar().then((datos) => createUnityInstance(ver("lienzo"), {
       dataUrl: datos, cacheControl: () => "no-store",
       frameworkUrl: "Build/a53e531dec390858cb010709e141096b.framework.js",
-      codeUrl: "Build/9dce611ea6b1a652b1da9f8b00cfd2f1.wasm",
+      codeUrl: "Build/57509e99ee2f0a4f8d7caafb2da05d20.wasm",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "IntrepidBall",
@@ -314,7 +321,20 @@
       ver("mensaje").textContent = "Sujeta el móvil en vertical, como te sea cómodo. Si te pide permiso para usar el movimiento, acéptalo.";
       ver("jugar").hidden = false;
     }).catch((e) => fallo(e));
-    document.body.appendChild(guion);
+    // En /bosque/ sin ?nivel=N se elige primero; el juego se descarga después. «Niveles» vuelve aquí.
+    const bosque = /\/bosque\//.test(location.pathname) || /[?&]elegir=1/.test(location.search);
+    if (bosque && !/[?&]nivel=\d/.test(location.search)) {
+      let ultimo = null; try { ultimo = localStorage.getItem("intrepid.nivel"); } catch { }
+      ver("carga").hidden = true; ver("mensaje").textContent = "¿Qué quieres jugar?"; ver("inicio").querySelector("img").hidden = true;
+      ver("niveles").append(...[["0", "Introducción", "La puerta y el erizo"], ["1", "Nivel 1: La senda", "Saltar con plantas"], ["2", "Nivel 2: La subida", "Erizos, árbol, cueva y cima"], ["3", "Nivel 3: El pulmón", "Volar con la hoja y el templo"], ["4", "Jefe: El erizo gigante", "El final del bosque"]].map(([n, t, d]) => {
+        const b = document.createElement("button"), s = document.createElement("small"); b.type = "button"; s.textContent = n === ultimo ? d + " · lo último que abriste" : d; b.append(t, s); b.classList.toggle("ultimo", n === ultimo);
+        b.onclick = () => { try { localStorage.setItem("intrepid.nivel", n); } catch { } location.href = location.pathname + (bosque && !/\/bosque\//.test(location.pathname) ? "?elegir=1&nivel=" : "?nivel=") + n; }; return b;
+      }));
+      ver("niveles").hidden = false;
+    } else {
+      document.body.appendChild(guion);
+      if (bosque) { ver("otro").hidden = false; ver("otro").onclick = () => { if (ver("otro").textContent === "Niveles") { ver("otro").textContent = "¿Salir? Toca otra vez"; setTimeout(() => { ver("otro").textContent = "Niveles"; }, 2500); return; } location.href = location.pathname + (/\/bosque\//.test(location.pathname) ? "" : "?elegir=1"); }; }
+    }
   </script>
 </body>
 </html>
