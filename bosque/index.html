@@ -168,7 +168,17 @@
     document.addEventListener("contextmenu", (e) => e.preventDefault());
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("ServiceWorker.js").catch(() => { });
 
-    function fallo(texto) {
+    // Página nueva de verdad: GitHub deja guardarla diez minutos, y una vieja pide archivos que ya no existen. «nivel=» tiene que ir al final.
+    const fresca = (resto) => location.pathname + "?v=" + Date.now().toString(36) + (resto ? "&" + resto : "");
+    async function fallo(texto) {
+      texto = String((texto && texto.message) || texto).slice(0, 160);
+      // Si falta un archivo, se pide la página otra vez, sola y una única vez.
+      let ya = true; try { ya = Date.now() - (sessionStorage.getItem("intrepid.otra") || 0) < 120000; if (!ya) sessionStorage.setItem("intrepid.otra", Date.now()); } catch { }
+      if (!ya && navigator.onLine && /descarga|404|Unable to load|Failed to fetch|Load failed|NetworkError/i.test(texto)) {
+        ver("mensaje").textContent = "Hay una versión nueva. Abriéndola…";
+        try { for (const c of await caches.keys()) await caches.delete(c); } catch { }
+        location.replace(fresca(location.search.slice(1).replace(/(^|&)v=[^&]*/, "").replace(/^&/, ""))); return;
+      }
       ver("inicio").hidden = false;
       ver("carga").hidden = true;
       ver("mensaje").textContent = "No se ha podido cargar el juego. Recarga la página. (" + texto + ")";
@@ -283,7 +293,10 @@
 
     // El juego viaja comprimido, sin perder calidad: se baja, se abre aparte y se le pasa a Unity.
     async function bajar() {
-      const resp = await fetch("Build/848a196ce85f21b7e2a3a238de553814.bin"); if (!resp.ok) throw "descarga " + resp.status;
+      for (let vez = 0; ; vez++) try { return await bajarUna(vez); } catch (e) { if (vez > 1 || /404/.test(e)) throw e; ver("mensaje").textContent = "Se ha cortado la descarga. Probando otra vez…"; await new Promise((si) => setTimeout(si, 1500)); }
+    }
+    async function bajarUna(vez) {
+      const resp = await fetch("Build/848a196ce85f21b7e2a3a238de553814.bin", vez ? { cache: "reload" } : {}); if (!resp.ok) throw "descarga " + resp.status;
       const lector = resp.body.getReader(), junto = new Uint8Array(48864762); let van = 0;
       for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 48864762 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 48864762 * 100) + " %"; }
       if (van !== 48864762) throw "descarga cortada";
@@ -328,12 +341,12 @@
       ver("carga").hidden = true; ver("mensaje").textContent = "¿Qué quieres jugar?"; ver("inicio").querySelector("img").hidden = true;
       ver("niveles").append(...[["0", "Introducción", "La puerta y el erizo"], ["1", "Nivel 1: La senda", "Saltar con plantas"], ["2", "Nivel 2: La subida", "Erizos, árbol, cueva y cima"], ["3", "Nivel 3: El pulmón", "Volar con la hoja y el templo"], ["4", "Jefe: El erizo gigante", "El final del bosque"]].map(([n, t, d]) => {
         const b = document.createElement("button"), s = document.createElement("small"); b.type = "button"; s.textContent = n === ultimo ? d + " · lo último que abriste" : d; b.append(t, s); b.classList.toggle("ultimo", n === ultimo);
-        b.onclick = () => { try { localStorage.setItem("intrepid.nivel", n); } catch { } location.href = location.pathname + (bosque && !/\/bosque\//.test(location.pathname) ? "?elegir=1&nivel=" : "?nivel=") + n; }; return b;
+        b.onclick = () => { try { localStorage.setItem("intrepid.nivel", n); } catch { } location.href = fresca((/\/bosque\//.test(location.pathname) ? "" : "elegir=1&") + "nivel=" + n); }; return b;
       }));
       ver("niveles").hidden = false;
     } else {
       document.body.appendChild(guion);
-      if (bosque) { ver("otro").hidden = false; ver("otro").onclick = () => { if (ver("otro").textContent === "Niveles") { ver("otro").textContent = "¿Salir? Toca otra vez"; setTimeout(() => { ver("otro").textContent = "Niveles"; }, 2500); return; } location.href = location.pathname + (/\/bosque\//.test(location.pathname) ? "" : "?elegir=1"); }; }
+      if (bosque) { ver("otro").hidden = false; ver("otro").onclick = () => { if (ver("otro").textContent === "Niveles") { ver("otro").textContent = "¿Salir? Toca otra vez"; setTimeout(() => { ver("otro").textContent = "Niveles"; }, 2500); return; } location.href = fresca(/\/bosque\//.test(location.pathname) ? "" : "elegir=1"); }; }
     }
   </script>
 </body>

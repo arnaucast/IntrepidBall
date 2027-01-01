@@ -24,11 +24,12 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const guardada = await cache.match(e.request);
+    const pagina = e.request.mode === "navigate", clave = pagina ? location.origin + new URL(e.request.url).pathname : e.request;
+    const guardada = await cache.match(clave);
     if (guardada && e.request.url.includes("/Build/")) return guardada;
     try {
-      const r = await fetch(e.request);
-      if (r.ok) e.waitUntil(cache.put(e.request, r.clone()));
+      const r = await (pagina ? fetch(e.request.url, { cache: "no-store" }) : fetch(e.request)); // la página, nunca de la memoria del navegador
+      if (r.ok) e.waitUntil(cache.put(clave, r.clone()));
       return r;
     } catch (error) {
       if (guardada) return guardada;
