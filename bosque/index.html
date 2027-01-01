@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>IntrepidBall</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1A24">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="TemplateData/icono-180.png">
+  <link rel="icon" href="TemplateData/icono-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    html, body { margin: 0; height: 100%; background: #0B1A24; overflow: hidden; overscroll-behavior: none;
+      color: #F2F6FF; font: 18px/1.45 system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    #juego { position: fixed; inset: env(safe-area-inset-top) 0 0 0; }
+    #lienzo { width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+    .capa { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; padding: 24px; box-sizing: border-box; text-align: center; background: #0B1A24; }
+    .capa[hidden] { display: none; }
+    .capa img { width: 128px; border-radius: 28px; }
+    .capa p { margin: 0; max-width: 22em; }
+    h1 { margin: 0; font-size: 32px; }
+    progress { width: 220px; accent-color: #FFD75A; }
+    button { font: 700 24px system-ui, sans-serif; padding: 16px 48px; border: 0; border-radius: 16px; background: #FFD75A; color: #0B1A24; }
+    /* Opinar mientras juegas: solo en la versión de prueba. */
+    #opinar { position: fixed; right: 0; top: 50%; translate: 0 -50%; width: 48px; height: 64px; padding: 0; border-radius: 14px 0 0 14px; background: #0B1A24B0; display: grid; place-items: center; }
+    #opinar[hidden] { display: none; }
+    /* Imágenes por segundo: solo en la versión de prueba. */
+    #fps { position: fixed; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); min-height: 44px; padding: 5px 12px; border-radius: 10px; color: #F2F6FF; background: #0B1A24B0; font: 600 14px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+    #fps[hidden] { display: none; } #fps b { font-size: 18px; }
+    #grafica { z-index: 1; justify-content: flex-start; align-items: stretch; gap: 14px; text-align: left; background: #0B1A24F8; overflow-y: auto; padding: calc(20px + env(safe-area-inset-top)) max(16px, calc(50vw - 280px)) 28px; }
+    #grafica[hidden], #hayfps[hidden] { display: none; } #hayfps { display: grid; gap: 14px; } #grafica h2 { margin: 0; font-size: 24px; } #grafica h3 { margin: 6px 0 0; font-size: 18px; } #grafica p { max-width: none; font-size: 16px; } #aparato { color: #A9BDCB; font-size: 14px !important; overflow-wrap: anywhere; }
+    #resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } #resumen div { font-size: 14px; line-height: 1.25; color: #A9BDCB; } #resumen b { display: block; font-size: 30px; line-height: 1.15; color: #F2F6FF; }
+    #dibujo { width: 100%; display: block; background: #14293A; border-radius: 12px; touch-action: pan-y; } #dibujo text { font: 11px system-ui, sans-serif; fill: #A9BDCB; }
+    #zonas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 16px; } #zonas li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-variant-numeric: tabular-nums; } #zonas span + span { text-align: right; font-weight: 700; } #zonas small { font-weight: 400; color: #A9BDCB; font-size: 14px; margin-left: 8px; }
+    #zonas li > i { grid-column: 1 / -1; height: 6px; background: #14293A; border-radius: 3px; overflow: hidden; } #zonas i i { display: block; height: 100%; background: #FFD75A; border-radius: 0 3px 3px 0; }
+    #grafica button { font-size: 18px; padding: 12px 16px; min-height: 48px; background: #20394A; color: #F2F6FF; border-radius: 12px; } #grafica button.si { background: #FFD75A; color: #0B1A24; }
+    #opinar svg { width: 26px; height: 26px; fill: #FFD75A; }
+    #notas { justify-content: flex-start; align-items: stretch; gap: 14px; text-align: left; background: #0B1A24F4; overflow-y: auto; padding: calc(20px + env(safe-area-inset-top)) max(20px, calc(50vw - 280px)) 28px; }
+    #notas h2 { margin: 0; font-size: 24px; } #notas p { max-width: none; } #sitio { color: #FFD75A; font-weight: 700; }
+    #notas button { font-size: 18px; padding: 12px 16px; min-height: 48px; background: #20394A; color: #F2F6FF; border-radius: 12px; }
+    #notas button[aria-pressed=true], #notas button.si { background: #FFD75A; color: #0B1A24; }
+    .fila { display: flex; gap: 8px; flex-wrap: wrap; } .fila button { flex: 1 1 auto; }
+    #texto, #todas { font: 17px/1.4 system-ui, sans-serif; width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; padding: 12px; background: #F2F6FF; color: #0B1A24; resize: vertical; -webkit-user-select: text; user-select: text; }
+    #lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } #lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; background: #14293A; border-radius: 12px; padding: 10px 12px; overflow-wrap: anywhere; font-size: 16px; }
+    #lista small { display: block; color: #A9BDCB; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div id="juego"><canvas id="lienzo" tabindex="-1"></canvas></div>
+  <div id="inicio" class="capa">
+    <img src="TemplateData/icono-192.png" alt="">
+    <h1>IntrepidBall</h1>
+    <progress id="carga" max="1" value="0" aria-label="Cargando"></progress>
+    <p id="mensaje">Cargando…</p>
+    <button id="jugar" hidden>Jugar</button>
+  </div>
+  <div id="girar" class="capa" hidden><h1>Gira el móvil</h1><p>IntrepidBall se juega en vertical. La partida está en pausa.</p></div>
+
+  <button id="fps" type="button" aria-label="Ver la gráfica de fps" hidden></button>
+  <div id="grafica" class="capa" role="dialog" aria-label="Gráfica de fps" hidden>
+    <h2>Fps de esta partida</h2>
+    <div id="hayfps">
+      <div id="resumen"></div>
+      <svg id="dibujo" viewBox="0 0 360 210" role="img" aria-label="Fps de cada segundo. Los valores por zona están en la lista."></svg>
+      <p id="punto" role="status"></p>
+      <h3>Media por zona</h3>
+      <ul id="zonas"></ul>
+    </div>
+    <div class="fila"><button type="button" id="cierrafps">Seguir jugando</button><button type="button" id="copiafps" class="si">Copiar datos</button><button type="button" id="cerofps">Empezar de cero</button></div>
+    <p id="dichofps" role="status"></p>
+    <p id="aparato"></p>
+  </div>
+  <button id="opinar" type="button" aria-label="Opinar sobre esta zona" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 5v-5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg></button>
+  <div id="notas" class="capa" role="dialog" aria-label="Tus opiniones" hidden>
+    <h2>¿Qué te parece esta zona?</h2>
+    <p id="sitio"></p>
+    <div class="fila" id="votos"><button type="button" aria-pressed="false">Me gusta</button><button type="button" aria-pressed="false">Retocar</button><button type="button" aria-pressed="false">Cambiar</button><button type="button" aria-pressed="false">Fallo</button></div>
+    <textarea id="texto" rows="4" aria-label="Tu opinión" placeholder="Escribe aquí lo que quieras"></textarea>
+    <div class="fila"><button type="button" id="seguir">Seguir jugando</button><button type="button" id="guardar" class="si">Guardar</button></div>
+    <h2 id="cuantas"></h2>
+    <div class="fila" id="acciones"><button type="button" id="copiar" class="si">Copiar todas</button><button type="button" id="borrar">Borrar todas</button></div>
+    <p id="dicho" role="status"></p>
+    <textarea id="todas" rows="6" readonly aria-label="Todas tus opiniones" hidden></textarea>
+    <ul id="lista"></ul>
+  </div>
+
+  <script>
+    const ver = (id) => document.getElementById(id);
+    // Lo lee el juego a través de Assets/_Juego/Plugins/Dispositivo.jslib
+    // estado: 0 = esperando a que toque "Jugar", 1 = hay sensor, 2 = no hay sensor
+    const intrepid = window.intrepid = {
+      movil: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
+      estado: 0, girado: false, x: 0, y: 0, z: -1, q: [0, 0, 0, 1]
+    };
+    if (!intrepid.movil) intrepid.estado = 2;
+
+    // Dirección de la gravedad vista desde la pantalla. Se calcula con la orientación, no con el
+    // acelerómetro: tiembla menos y tiene el mismo signo en iPhone y en Android.
+    let avisarSensor;
+    function alInclinar(e) {
+      if (e.beta === null || e.gamma === null) return;
+      const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+      const x = Math.cos(b) * Math.sin(g), y = -Math.sin(b);
+      const a = ((screen.orientation ? screen.orientation.angle : window.orientation) || 0) * Math.PI / 180;
+      intrepid.x = x * Math.cos(a) - y * Math.sin(a);
+      intrepid.y = x * Math.sin(a) + y * Math.cos(a);
+      intrepid.z = -Math.cos(b) * Math.cos(g);
+      // La postura completa (alfa, beta y gamma en un cuaternión): sirve para notar el giro como un volante.
+      const al = (e.alpha || 0) * Math.PI / 360, cx = Math.cos(b / 2), cy = Math.cos(g / 2), cz = Math.cos(al), sx = Math.sin(b / 2), sy = Math.sin(g / 2), sz = Math.sin(al);
+      intrepid.q = [sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz + sx * sy * cz, cx * cy * cz - sx * sy * sz];
+      if (avisarSensor) avisarSensor(true);
+    }
+
+    async function activarSensor() {
+      if (!window.DeviceOrientationEvent) return false;
+      try {
+        // En iPhone hay que pedir permiso, y solo se puede justo al tocar un botón.
+        // La respuesta no se mira: lo que cuenta es si después llegan datos del sensor.
+        if (DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission();
+      } catch { }
+      const llega = new Promise((si) => { avisarSensor = si; setTimeout(() => si(false), 1500); });
+      window.addEventListener("deviceorientation", alInclinar);
+      const hay = await llega;
+      avisarSensor = null;
+      if (!hay) window.removeEventListener("deviceorientation", alInclinar);
+      return hay;
+    }
+
+    // Al jugar inclinando no se toca la pantalla: sin esto el móvil la apagaría.
+    async function mantenerEncendida() {
+      try { if (navigator.wakeLock && document.visibilityState === "visible") await navigator.wakeLock.request("screen"); } catch { }
+    }
+
+    async function pantallaCompleta() {
+      if (matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches) return;
+      try {
+        await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+        await screen.orientation.lock("portrait");
+      } catch { } // iPhone no lo permite; se juega igual
+    }
+
+    ver("jugar").addEventListener("click", async () => {
+      ver("jugar").disabled = true;
+      const sensor = activarSensor(); // primero: el permiso del iPhone exige que sea lo inmediato al toque
+      pantallaCompleta();
+      mantenerEncendida();
+      document.addEventListener("visibilitychange", mantenerEncendida);
+      intrepid.estado = await sensor ? 1 : 2;
+      ver("inicio").hidden = true; if (prueba) ver("opinar").hidden = false;
+    });
+
+    if (intrepid.movil) {
+      const horizontal = matchMedia("(orientation: landscape)");
+      const mirar = () => { intrepid.girado = horizontal.matches; ver("girar").hidden = !horizontal.matches; };
+      horizontal.addEventListener("change", mirar);
+      mirar();
+    }
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("ServiceWorker.js").catch(() => { });
+
+    function fallo(texto) {
+      ver("inicio").hidden = false;
+      ver("carga").hidden = true;
+      ver("mensaje").textContent = "No se ha podido cargar el juego. Recarga la página. (" + texto + ")";
+    }
+
+    // Unity 6000.7.1f1 da error al tocar la pantalla si el navegador tiene JSPI (Chrome reciente).
+    // Sin estas dos funciones usa su modo compatible, igual en todos los navegadores.
+    delete WebAssembly.promising;
+    delete WebAssembly.Suspending;
+
+    // ---------- Opiniones: se guardan en este aparato y se copian todas juntas ----------
+    let unity = null;
+    const prueba = /[?&]todo=1|[?&]opinar=1/.test(location.search) || /\/(prueba|nivel1|bosque)\//.test(location.pathname);
+    {
+      const CLAVE = "intrepid.opiniones"; let notas = [], seguro = false, reloj;
+      try { notas = JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { }
+      const apunta = () => { try { localStorage.setItem(CLAVE, JSON.stringify(notas)); return true; } catch { return false; } };
+      const votos = [...ver("votos").children], voto = () => (votos.find((b) => b.getAttribute("aria-pressed") === "true") || {}).textContent || "";
+      const dice = (t) => { ver("dicho").textContent = t; };
+      const enTexto = () => {
+        const por = new Map(); notas.forEach((n) => { if (!por.has(n.nivel)) por.set(n.nivel, []); por.get(n.nivel).push(n); });
+        return "OPINIONES DE INTREPIDBALL\n" + [...por].sort((a, b) => a[0].localeCompare(b[0], "es", { numeric: true })).map(([k, l]) => "\n" + k + "\n" + l.map((n) => "- " + [n.voto && "[" + n.voto + "]", n.texto, n.zona && "(" + n.zona + ")"].filter(Boolean).join(" ")).join("\n")).join("\n");
+      };
+      const pinta = () => {
+        ver("cuantas").textContent = notas.length ? "Tus opiniones (" + notas.length + ")" : ""; ver("acciones").hidden = !notas.length; ver("acciones").style.display = notas.length ? "" : "none";
+        ver("lista").replaceChildren(...notas.map((n, i) => { const li = document.createElement("li"), d = document.createElement("div"), s = document.createElement("small"), b = document.createElement("button"); s.textContent = n.nivel + (n.zona ? ", " + n.zona : ""); d.append([n.voto, n.texto].filter(Boolean).join(". "), s); b.type = "button"; b.textContent = "Quitar"; b.onclick = () => { notas.splice(i, 1); apunta(); pinta(); }; li.append(d, b); return li; }).reverse());
+        ver("todas").hidden = true; seguro = false; ver("borrar").textContent = "Borrar todas";
+      };
+      votos.forEach((b) => b.onclick = () => { const si = b.getAttribute("aria-pressed") !== "true"; votos.forEach((x) => x.setAttribute("aria-pressed", x === b && si)); });
+      const suma = () => {
+        const t = ver("texto").value.trim(), v = voto(); if (!t && !v) return false;
+        const [nivel, zona] = intrepid.sitio || ["Sin nivel", ""]; notas.push({ nivel, zona, voto: v, texto: t }); const bien = apunta();
+        ver("texto").value = ""; votos.forEach((b) => b.setAttribute("aria-pressed", false)); pinta(); dice(bien ? "Guardada." : "Este navegador no deja guardar: cópialas antes de cerrar."); return true;
+      };
+      const abrir = () => { if (!unity) return; intrepid.nota = true; intrepid.sitio = null; unity.SendMessage("Opinion", "Abrir"); const [n, z] = intrepid.sitio || ["", ""]; ver("sitio").textContent = n + (z ? ", " + z : ""); dice(""); pinta(); ver("notas").hidden = false; ver("notas").scrollTop = 0; };
+      const cerrar = () => { suma(); ver("notas").hidden = true; document.activeElement && document.activeElement.blur(); unity.SendMessage("Opinion", "Cerrar"); intrepid.nota = false; if (!intrepid.movil) ver("lienzo").focus(); };
+      ver("opinar").onclick = abrir; ver("seguir").onclick = cerrar;
+      ver("guardar").onclick = () => { if (!suma()) dice("Elige un botón o escribe algo."); };
+      ver("copiar").onclick = async () => {
+        suma(); const t = enTexto(); let bien = false; try { await navigator.clipboard.writeText(t); bien = true; } catch { }
+        if (!bien) { const c = ver("todas"); c.value = t; c.hidden = false; c.focus(); c.select(); try { bien = document.execCommand("copy"); } catch { } }
+        dice(bien ? "Copiadas. Pégalas en el chat." : "Mantén pulsado el texto de abajo y cópialo.");
+      };
+      ver("borrar").onclick = () => { if (!seguro) { seguro = true; ver("borrar").textContent = "¿Seguro? Toca otra vez"; clearTimeout(reloj); reloj = setTimeout(() => { seguro = false; ver("borrar").textContent = "Borrar todas"; }, 4000); return; } notas = []; apunta(); pinta(); dice("Borradas."); };
+    }
+
+    // ---------- Imágenes por segundo: contador siempre a la vista y, al tocarlo, gráfica de la partida por zonas ----------
+    if (prueba) {
+      let antes = 0, desde = 0, n = 0, lento = 0, datos = [], elegido = -1; const peores = [];
+      const cuenta = (t) => {
+        requestAnimationFrame(cuenta);
+        if (!unity || !ver("inicio").hidden || !ver("notas").hidden || !ver("grafica").hidden || document.hidden || t - antes > 2000) { antes = desde = t; n = lento = 0; return; }
+        lento = Math.max(lento, t - antes); antes = t; n++;
+        if (t - desde < 1000) return;
+        const media = Math.round(n * 1000 / (t - desde)); peores.push(lento); if (peores.length > 5) peores.shift();
+        const peor = Math.min(media, Math.round(1000 / Math.max(...peores))), f = ver("fps"), b = document.createElement("b");
+        b.textContent = media; b.style.color = media >= 50 ? "#9BE36B" : media >= 28 ? "#FFD75A" : "#FF7A6B"; f.replaceChildren(b, " fps · peor " + peor); f.hidden = false;
+        intrepid.donde = null; unity.SendMessage("Opinion", "Donde");
+        if (intrepid.donde) { datos.push({ m: media, p: Math.min(media, Math.round(1000 / lento)), x: intrepid.donde[0], z: intrepid.donde[1], zona: null }); if (datos.length > 1800) datos.shift(); }
+        desde = t; n = lento = 0;
+      };
+      requestAnimationFrame(cuenta);
+
+      const NS = "http://www.w3.org/2000/svg", AN = 360, AL = 210, IZ = 26, DE = 8, AR = 22, AB = 22;
+      const el = (q, a, t) => { const e = document.createElementNS(NS, q); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; };
+      const reloj = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+      const corto = (z) => /^Secreto/.test(z) ? "S" + z.match(/\d+/)[0] : (z.match(/^\d+/) || ["·"])[0];
+      const largo = (z) => z ? z.replace(/^(\d+) /, "$1. ") : "Entre zonas";
+      const media = (l, k) => Math.round(l.reduce((a, d) => a + d[k], 0) / l.length);
+      const porZonas = () => { const m = new Map(); datos.forEach((d) => { if (!m.has(d.zona)) m.set(d.zona, []); m.get(d.zona).push(d); }); return [...m].map(([z, l]) => ({ z, s: l.length, m: media(l, "m"), p: Math.min(...l.map((d) => d.p)) })); };
+      let X, Y;
+      const senala = (i) => {
+        elegido = i; const d = datos[i], c = ver("cursor"); if (!c || !d) return;
+        c.replaceChildren(el("line", { x1: X(i), x2: X(i), y1: AR, y2: AL - AB, stroke: "#F2F6FF", "stroke-width": 1, opacity: .6 }), el("circle", { cx: X(i), cy: Y(d.m), r: 5, fill: "#FFD75A", stroke: "#14293A", "stroke-width": 2 }));
+        ver("punto").textContent = reloj(i) + " · " + largo(d.zona) + ": " + d.m + " fps, peor momento " + d.p;
+      };
+      const dibuja = () => {
+        const g = ver("dibujo"), N = datos.length, tope = Math.max(60, Math.ceil((Math.max(...datos.map((d) => d.m)) - 6) / 30) * 30);
+        X = (i) => IZ + (N < 2 ? 0 : i / (N - 1)) * (AN - IZ - DE); Y = (v) => AR + (1 - Math.min(v, tope * 1.03) / tope) * (AL - AR - AB); g.replaceChildren();
+        // Franjas: por qué zona ibas. El número es el mismo de la lista de abajo.
+        for (let i = 0, par = 0; i < N; par++) {
+          let k = i; while (k + 1 < N && datos[k + 1].zona === datos[i].zona) k++;
+          const a = X(i), b = k + 1 < N ? X(k + 1) : X(k); if (par % 2 === 0) g.append(el("rect", { x: a, y: AR, width: Math.max(0, b - a), height: AL - AR - AB, fill: "#F2F6FF", opacity: .06 }));
+          if (b - a > 13) g.append(el("text", { x: (a + b) / 2, y: AR - 7, "text-anchor": "middle" }, corto(datos[i].zona))); i = k + 1;
+        }
+        for (let v = 0; v <= tope; v += 30) g.append(el("line", { x1: IZ, x2: AN - DE, y1: Y(v), y2: Y(v), stroke: "#A9BDCB", "stroke-width": 1, opacity: v ? .28 : .6 }), el("text", { x: IZ - 6, y: Y(v) + 4, "text-anchor": "end" }, v));
+        [0, N - 1].forEach((i, q) => { if (q === 0 || N > 1) g.append(el("text", { x: X(i), y: AL - 5, "text-anchor": q ? "end" : "start" }, reloj(i))); });
+        const linea = datos.map((d, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(d.m).toFixed(1)).join("");
+        g.append(el("path", { d: linea, fill: "none", stroke: "#FFD75A", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }), el("g", { id: "cursor" }));
+        const bajos = datos.filter((d) => d.m < 30).length; ver("resumen").replaceChildren(...[[media(datos, "m"), "fps de media"], [Math.min(...datos.map((d) => d.m)), "peor segundo"], [Math.round(bajos / N * 100) + " %", "por debajo de 30"]].map(([v, t]) => { const d = document.createElement("div"), b = document.createElement("b"); b.textContent = v; d.append(b, t); return d; }));
+        ver("zonas").replaceChildren(...porZonas().map((q) => { const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span"), c = document.createElement("i"), r = document.createElement("i"); a.textContent = largo(q.z); b.textContent = (q.m < 30 ? "▼ " : "") + q.m + " fps"; const s = document.createElement("small"); s.textContent = q.s + " s · peor " + q.p; b.append(s); r.style.width = Math.min(100, q.m / tope * 100) + "%"; c.append(r); li.append(a, b, c); return li; }));
+        senala(datos.reduce((a, d, i) => d.m < datos[a].m ? i : a, 0));
+      };
+      const aparato = () => { const l = ver("lienzo"), c = l.getContext("webgl2"), i = c && c.getExtension("WEBGL_debug_renderer_info"); return l.width + "×" + l.height + " píxeles" + (i ? " · " + c.getParameter(i.UNMASKED_RENDERER_WEBGL) : ""); };
+      const abre = () => {
+        if (!unity) return; intrepid.nota = true; const hay = datos.length > 1; ver("hayfps").hidden = !hay; ver("punto").textContent = hay ? "" : "Juega unos segundos y vuelve a abrirla."; ver("grafica").hidden = false; ver("grafica").scrollTop = 0; ver("aparato").textContent = aparato(); ver("dichofps").textContent = "";
+        if (!hay) return;
+        const faltan = datos.filter((d) => d.zona === null); if (faltan.length) { intrepid.zonas = null; unity.SendMessage("Opinion", "Zonas", faltan.map((d) => d.x.toFixed(1) + "," + d.z.toFixed(1)).join(";")); faltan.forEach((d, i) => { d.zona = (intrepid.zonas && intrepid.zonas[i]) || ""; }); }
+        dibuja();
+      };
+      ver("fps").onclick = abre;
+      ver("cierrafps").onclick = () => { ver("grafica").hidden = true; document.activeElement && document.activeElement.blur(); intrepid.nota = false; if (!intrepid.movil) ver("lienzo").focus(); };
+      ver("cerofps").onclick = () => { datos = []; ver("cierrafps").click(); };
+      const busca = (e) => { const r = ver("dibujo").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * AN; senala(Math.max(0, Math.min(datos.length - 1, Math.round((x - IZ) / (AN - IZ - DE) * (datos.length - 1))))); };
+      ver("dibujo").addEventListener("pointerdown", busca); ver("dibujo").addEventListener("pointermove", busca);
+      ver("copiafps").onclick = async () => {
+        const t = "FPS DE INTREPIDBALL\n" + aparato() + "\n" + reloj(datos.length) + " jugados, media " + media(datos, "m") + ", peor segundo " + Math.min(...datos.map((d) => d.m)) + "\n\nPor zonas (media, peor momento, segundos)\n" + porZonas().map((q) => "- " + largo(q.z) + ": " + q.m + ", " + q.p + ", " + q.s + " s").join("\n") + "\n\nCada segundo\n" + datos.map((d) => d.m).join(" ") + "\n\nPeores sitios (x, z)\n" + [...datos].sort((a, b) => a.m - b.m).slice(0, 6).map((d) => "- " + d.m + " fps en " + d.x.toFixed(0) + ", " + d.z.toFixed(0) + " (" + largo(d.zona) + ")").join("\n");
+        let bien = false; try { await navigator.clipboard.writeText(t); bien = true; } catch { const c = document.createElement("textarea"); c.value = t; c.style.cssText = "-webkit-user-select:text;user-select:text"; ver("grafica").append(c); c.select(); try { bien = document.execCommand("copy"); } catch { } c.remove(); }
+        ver("dichofps").textContent = bien ? "Copiado. Pégalo en el chat." : "No se ha podido copiar: haz una captura de pantalla.";
+      };
+    }
+
+    // El juego viaja comprimido, sin perder calidad: se baja, se abre aparte y se le pasa a Unity.
+    async function bajar() {
+      const resp = await fetch("Build/5f24d46b4f7bb5d62795fc1aca08dcc2.bin"); if (!resp.ok) throw "descarga " + resp.status;
+      const lector = resp.body.getReader(), junto = new Uint8Array(47551619); let van = 0;
+      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 47551619 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 47551619 * 100) + " %"; }
+      if (van !== 47551619) throw "descarga cortada";
+      ver("mensaje").textContent = "Preparando el juego…";
+      const taller = new Worker("Build/abre.js");
+      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 67157015 }, [junto.buffer]); });
+      taller.terminate();
+      return URL.createObjectURL(new Blob([datos]));
+    }
+    const guion = document.createElement("script");
+    guion.src = "Build/16f5ea46a474afb794723b763a1cf099.loader.js";
+    guion.onerror = () => fallo("descarga");
+    guion.onload = () => bajar().then((datos) => createUnityInstance(ver("lienzo"), {
+      dataUrl: datos, cacheControl: () => "no-store",
+      frameworkUrl: "Build/a53e531dec390858cb010709e141096b.framework.js",
+      codeUrl: "Build/49c0b7324d4142e8633766840a335a66.wasm",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "IntrepidBall",
+      productVersion: "0.1.0",
+      // Más de 2 no se nota en un móvil y cuesta mucho dibujarlo.
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      showBanner: (texto, tipo) => { if (tipo === "error") fallo(texto); else console.warn(texto); }
+    }, (p) => { ver("carga").value = 0.8 + p * 0.2; })).then(async (u) => {
+      // El nivel prepara sus efectos detrás de esta pantalla (Preparar.cs): se espera siempre a que avise (la escena se carga un par de segundos después que el motor) y a 10 fotogramas seguidos sin tirones; 20 segundos como mucho.
+      ver("mensaje").textContent = "Despertando el bosque…";
+      await new Promise((si) => {
+        const tope = performance.now() + 20000; let antes = 0, finos = 0;
+        const mira = (t) => { finos = intrepid.listo && t - antes < 70 ? finos + 1 : 0; antes = t; if (t > tope || finos >= 10) si(); else requestAnimationFrame(mira); };
+        requestAnimationFrame(mira);
+      });
+      unity = u; if (prueba && !intrepid.movil) ver("opinar").hidden = false;
+      if (!intrepid.movil) { ver("inicio").hidden = true; ver("lienzo").focus(); return; }
+      ver("carga").hidden = true;
+      ver("mensaje").textContent = "Sujeta el móvil en vertical, como te sea cómodo. Si te pide permiso para usar el movimiento, acéptalo.";
+      ver("jugar").hidden = false;
+    }).catch((e) => fallo(e));
+    document.body.appendChild(guion);
+  </script>
+</body>
+</html>
