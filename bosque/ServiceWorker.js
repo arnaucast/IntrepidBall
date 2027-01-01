@@ -2,11 +2,11 @@
 // La página se pide siempre a la red, y solo sin conexión se usa la copia guardada.
 const CACHE = "intrepidball-bosque";
 const ACTUALES = [
-  "Build/9b60b4e821c2045d3f3063ada65c26cc.loader.js",
+  "Build/960db5014ba880582e26510fdcf1ef2e.loader.js",
   "Build/a53e531dec390858cb010709e141096b.framework.js",
-  "Build/bef8d20b995497564d31a3bbc9e0c9c6.bin",
+  "Build/19f0a4ac069d6ecaac946d4aea242260.bin",
   "Build/abre.js",
-  "Build/e5ff178c65d732cc80c089aaf0416448.wasm"
+  "Build/fac1ea451d32c2e1e69c0d1930716cf6.wasm"
 ];
 
 self.addEventListener("install", () => self.skipWaiting());
