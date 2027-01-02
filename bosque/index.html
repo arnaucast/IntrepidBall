@@ -296,23 +296,23 @@
       for (let vez = 0; ; vez++) try { return await bajarUna(vez); } catch (e) { if (vez > 1 || /404/.test(e)) throw e; ver("mensaje").textContent = "Se ha cortado la descarga. Probando otra vez…"; await new Promise((si) => setTimeout(si, 1500)); }
     }
     async function bajarUna(vez) {
-      const resp = await fetch("Build/3683b94dd93257784d81091ed2c95c6c.bin", vez ? { cache: "reload" } : {}); if (!resp.ok) throw "descarga " + resp.status;
-      const lector = resp.body.getReader(), junto = new Uint8Array(88266410); let van = 0;
-      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 88266410 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 88266410 * 100) + " %"; }
-      if (van !== 88266410) throw "descarga cortada";
+      const resp = await fetch("Build/b35369c868878df3c58ce0ab7f622915.bin", vez ? { cache: "reload" } : {}); if (!resp.ok) throw "descarga " + resp.status;
+      const lector = resp.body.getReader(), junto = new Uint8Array(94178035); let van = 0;
+      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 94178035 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 94178035 * 100) + " %"; }
+      if (van !== 94178035) throw "descarga cortada";
       ver("mensaje").textContent = "Preparando el juego…";
       const taller = new Worker("Build/abre.js");
-      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 122060365 }, [junto.buffer]); });
+      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 129980028 }, [junto.buffer]); });
       taller.terminate();
       return URL.createObjectURL(new Blob([datos]));
     }
     const guion = document.createElement("script");
-    guion.src = "Build/1fb6e29e98dcb29570ad612278030030.loader.js";
+    guion.src = "Build/3a7a62f6817358dbed25e97770f7b2ea.loader.js";
     guion.onerror = () => fallo("descarga");
     guion.onload = () => bajar().then((datos) => createUnityInstance(ver("lienzo"), {
       dataUrl: datos, cacheControl: () => "no-store",
       frameworkUrl: "Build/a53e531dec390858cb010709e141096b.framework.js",
-      codeUrl: "Build/ada0d9b36912062990f10dadfabe9451.wasm",
+      codeUrl: "Build/8a6f46966ba649bfc732e0ae03f729f8.wasm",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "IntrepidBall",
@@ -339,7 +339,7 @@
     if (bosque && !/[?&]nivel=\d/.test(location.search)) {
       let ultimo = null; try { ultimo = localStorage.getItem("intrepid.nivel"); } catch { }
       ver("carga").hidden = true; ver("mensaje").textContent = "¿Qué quieres jugar?"; ver("inicio").querySelector("img").hidden = true;
-      ver("niveles").append(...[["0", "Introducción", "La puerta y el erizo"], ["1", "Nivel 1: La senda", "Saltar con plantas"], ["2", "Nivel 2: La subida", "Erizos, árbol, cueva y cima"], ["3", "Nivel 3: El pulmón", "Volar con la hoja y el templo"], ["4", "Jefe: El erizo gigante", "El final del bosque"], ["5", "Desierto 1: Bajo las dunas", "Nadar bajo la arena y la pirámide"]].map(([n, t, d]) => {
+      ver("niveles").append(...[["0", "Introducción", "La puerta y el erizo"], ["1", "Nivel 1: La senda", "Saltar con plantas"], ["2", "Nivel 2: La subida", "Erizos, árbol, cueva y cima"], ["3", "Nivel 3: El pulmón", "Volar con la hoja y el templo"], ["4", "Jefe: El erizo gigante", "El final del bosque"], ["5", "Desierto 1: Bajo las dunas", "Nadar bajo la arena y la pirámide"], ["6", "Desierto 2: La hora de las sombras", "Ir de sombra en sombra y mover el sol"]].map(([n, t, d]) => {
         const b = document.createElement("button"), s = document.createElement("small"); b.type = "button"; s.textContent = n === ultimo ? d + " · lo último que abriste" : d; b.append(t, s); b.classList.toggle("ultimo", n === ultimo);
         b.onclick = () => { try { localStorage.setItem("intrepid.nivel", n); } catch { } location.href = fresca((/\/bosque\//.test(location.pathname) ? "" : "elegir=1&") + "nivel=" + n); }; return b;
       }));
