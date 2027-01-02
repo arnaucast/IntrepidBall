@@ -296,23 +296,23 @@
       for (let vez = 0; ; vez++) try { return await bajarUna(vez); } catch (e) { if (vez > 1 || /404/.test(e)) throw e; ver("mensaje").textContent = "Se ha cortado la descarga. Probando otra vez…"; await new Promise((si) => setTimeout(si, 1500)); }
     }
     async function bajarUna(vez) {
-      const resp = await fetch("Build/cdcf6d62732148e00908597d2155bfb4.bin", vez ? { cache: "reload" } : {}); if (!resp.ok) throw "descarga " + resp.status;
-      const lector = resp.body.getReader(), junto = new Uint8Array(71310335); let van = 0;
-      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 71310335 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 71310335 * 100) + " %"; }
-      if (van !== 71310335) throw "descarga cortada";
+      const resp = await fetch("Build/dd213163068fd9289bf3409fe327ef72.bin", vez ? { cache: "reload" } : {}); if (!resp.ok) throw "descarga " + resp.status;
+      const lector = resp.body.getReader(), junto = new Uint8Array(71913863); let van = 0;
+      for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 71913863 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 71913863 * 100) + " %"; }
+      if (van !== 71913863) throw "descarga cortada";
       ver("mensaje").textContent = "Preparando el juego…";
       const taller = new Worker("Build/abre.js");
-      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 96176740 }, [junto.buffer]); });
+      const datos = await new Promise((si, no) => { taller.onmessage = (e) => typeof e.data === "string" ? no(e.data) : si(e.data); taller.onerror = (e) => no(e.message); taller.postMessage({ b: junto.buffer, n: 96906644 }, [junto.buffer]); });
       taller.terminate();
       return URL.createObjectURL(new Blob([datos]));
     }
     const guion = document.createElement("script");
-    guion.src = "Build/84ffa34903c1fceb2103d05aa5cec512.loader.js";
+    guion.src = "Build/87ef5df4fee96f5aca99ffdfe8e98d86.loader.js";
     guion.onerror = () => fallo("descarga");
     guion.onload = () => bajar().then((datos) => createUnityInstance(ver("lienzo"), {
       dataUrl: datos, cacheControl: () => "no-store",
       frameworkUrl: "Build/a53e531dec390858cb010709e141096b.framework.js",
-      codeUrl: "Build/e725c9370e86c3ce62b8b2f05a9d934e.wasm",
+      codeUrl: "Build/b822c9a973b0c1ee0219b47e331fc7fe.wasm",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "IntrepidBall",
