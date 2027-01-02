@@ -296,7 +296,7 @@
       for (let vez = 0; ; vez++) try { return await bajarUna(vez); } catch (e) { if (vez > 1 || /404/.test(e)) throw e; ver("mensaje").textContent = "Se ha cortado la descarga. Probando otra vez…"; await new Promise((si) => setTimeout(si, 1500)); }
     }
     async function bajarUna(vez) {
-      const resp = await fetch("Build/6f8a03e429ffddb33adb9361d9b477c5.bin", vez ? { cache: "reload" } : {}); if (!resp.ok) throw "descarga " + resp.status;
+      const resp = await fetch("Build/7978e4de9d1ab543b4920721d8a15341.bin", vez ? { cache: "reload" } : {}); if (!resp.ok) throw "descarga " + resp.status;
       const lector = resp.body.getReader(), junto = new Uint8Array(100118696); let van = 0;
       for (;;) { const { done, value } = await lector.read(); if (done) break; junto.set(value, van); van += value.length; ver("carga").value = van / 100118696 * 0.8; ver("mensaje").textContent = "Descargando… " + Math.round(van / 100118696 * 100) + " %"; }
       if (van !== 100118696) throw "descarga cortada";
@@ -307,12 +307,12 @@
       return URL.createObjectURL(new Blob([datos]));
     }
     const guion = document.createElement("script");
-    guion.src = "Build/77f9e72f894c873a665c326cd2415422.loader.js";
+    guion.src = "Build/1ec67d35d0d0f88f597d32aafe06b867.loader.js";
     guion.onerror = () => fallo("descarga");
     guion.onload = () => bajar().then((datos) => createUnityInstance(ver("lienzo"), {
       dataUrl: datos, cacheControl: () => "no-store",
       frameworkUrl: "Build/a53e531dec390858cb010709e141096b.framework.js",
-      codeUrl: "Build/7ded1ca03bfdbd88e56107866e02c818.wasm",
+      codeUrl: "Build/98cd8a0314b642b56683a408dfb1fc5d.wasm",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "IntrepidBall",
